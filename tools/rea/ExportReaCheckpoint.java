@@ -46,6 +46,22 @@ public class ExportReaCheckpoint extends GhidraScript {
     public void run() throws Exception {
         String[] args = getScriptArgs();
         String mode;
+        if (args.length == 0) {
+            // Interactive entry point for Ghidra's Script Manager. This makes the
+            // checkpoint exporter available as an opt-in action without changing
+            // Ghidra's normal analyzer or import defaults.
+            java.io.File input = askFile("Select the exact input binary for SHA-256", "Use File");
+            java.io.File output = askDirectory("Checkpoint output directory", "Use Directory");
+            boolean deep = askYesNo("Deep export", "Also export call edges and per-function pseudocode?\n\nThis runs after Ghidra analysis and does not accelerate initial import/auto-analysis.");
+            int threads = askInt("Decompiler workers (1-64)", "Worker count");
+            if (threads < 1 || threads > 64) throw new IllegalArgumentException("Worker count must be between 1 and 64");
+            String strategy = askChoice("Decompiler strategy", "Choose strategy", List.of("auto", "parallel", "serial"), "auto");
+            root = output.toPath().toAbsolutePath().normalize();
+            sha = sha256(input.toPath());
+            mode = deep ? "deep" : "inventory";
+            decompileThreads = threads;
+            decompileStrategy = parseStrategy(strategy);
+        } else
         if (args.length >= 3 && args[0].equalsIgnoreCase("batch")) {
             Path manifest = Path.of(args[1]).toAbsolutePath().normalize();
             mode = args[2].toLowerCase();
@@ -86,6 +102,18 @@ public class ExportReaCheckpoint extends GhidraScript {
             updateProgress("inventory-complete", "", "");
             println("REA_CHECKPOINT inventory_complete functions=" + total);
         }
+    }
+
+    private static String sha256(Path path) throws Exception {
+        java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+        try (java.io.InputStream in = Files.newInputStream(path)) {
+            byte[] buffer = new byte[1024 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1) digest.update(buffer, 0, read);
+        }
+        StringBuilder result = new StringBuilder(64);
+        for (byte b : digest.digest()) result.append(String.format("%02x", b & 0xff));
+        return result.toString();
     }
 
     private void exportInventory() throws Exception {
