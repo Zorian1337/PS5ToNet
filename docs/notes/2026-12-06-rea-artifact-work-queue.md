@@ -41,7 +41,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 | 22 | `more/Sce.Vsh.Np.RifManager.dll.sprx` | Pending | `rea-snapshots/more-RifManager-12.20.rea` |
 | 23 | `more/Sce.Vsh.Np.ServiceChecker.dll.sprx` | Complete: 93 strings, 33 procedures batch-decompiled; availability/request metadata reviewed. [Analysis](2026-12-06-rea-service-checker-analysis.md). | `rea-snapshots/more-ServiceChecker-12.20.rea` |
 | 24 | `more/Sce.Vsh.Np.ServiceChecker2.dll.sprx` | Complete: 102 strings, 26 procedures, service availability/request lifecycle metadata reviewed; snapshot saved (25 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-service-checker2-analysis.md). | `rea-snapshots/more-ServiceChecker2-12.20.rea` |
-| 25 | `more/Sce.Vsh.Np.SessionService.dll.sprx` | Pending | `rea-snapshots/more-SessionService-12.20.rea` |
+| 25 | `more/Sce.Vsh.Np.SessionService.dll.sprx` | Complete: 123 strings, 41 procedures (38 non-external decompilations); session/join/invitation vocabulary and an opaque field-copy helper reviewed. [Analysis](2026-12-06-rea-session-service-analysis.md). | `rea-snapshots/more-SessionService-12.20.rea` |
 | 26 | `more/Sce.Vsh.PsnUtil.dll.sprx` | Pending | `rea-snapshots/more-PsnUtil-12.20.rea` |
 | 27 | `more/Sce.Vsh.ShareServerPostWrapper.dll.sprx` | Pending | `rea-snapshots/more-ShareServerPostWrapper-12.20.rea` |
 | 28 | `more/Sce.Vsh.ShellUI.VoiceChat.dll.sprx` | Pending | `rea-snapshots/more-ShellUI-VoiceChat-12.20.rea` |
@@ -50,7 +50,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 
 ## Size-ordered execution plan
 
-Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog, NotificationClient, ServiceChecker2, FriendListDialog, ServiceChecker, NpParty and VoiceMsgWrapper are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
+Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog, NotificationClient, ServiceChecker2, FriendListDialog, ServiceChecker, NpParty, VoiceMsgWrapper and SessionService are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
 
 1. `more/libSceNetworkProfiler.sprx` — 67,232 bytes — complete; [analysis](2026-12-06-rea-network-profiler-analysis.md), snapshot `rea-snapshots/more-libSceNetworkProfiler-12.20.rea`.
 2. `libSceSigninDialog.sprx` — 68,736 bytes — complete; [analysis](2026-12-06-rea-signin-dialog-analysis.md), snapshot `rea-snapshots/libSceSigninDialog-12.20.rea`.
@@ -63,8 +63,8 @@ Measured sizes from the supplied files. Analyze in this order, saving and reload
 9. `more/Sce.Vsh.Np.ServiceChecker.dll.sprx` — 70,428 bytes — complete; [analysis](2026-12-06-rea-service-checker-analysis.md), snapshot `rea-snapshots/more-ServiceChecker-12.20.rea`.
 10. `libSceNpParty.sprx` — 70,588 bytes — complete; [analysis](2026-12-06-rea-np-party-analysis.md), snapshot `rea-snapshots/libSceNpParty-12.20.rea`.
 11. `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` — 70,640 bytes — complete; [analysis](2026-12-06-rea-voice-message-wrapper-analysis.md), snapshot `rea-snapshots/more-VoiceMsg-12.20.rea`.
-12. `more/Sce.Vsh.Np.SessionService.dll.sprx` — 70,972 bytes.
-13. `libSceNpGameIntent.sprx` — 71,136 bytes.
+12. `more/Sce.Vsh.Np.SessionService.dll.sprx` — 70,972 bytes — complete; [analysis](2026-12-06-rea-session-service-analysis.md), snapshot `rea-snapshots/more-SessionService-12.20.rea`.
+13. `libSceNpGameIntent.sprx` — 71,136 bytes — next.
 14. `libSceInvitationDialog.sprx` — 71,752 bytes.
 15. `libSceVoiceQoS.sprx` — 74,648 bytes.
 16. `libSceNpPartner001.sprx` — 85,376 bytes.
