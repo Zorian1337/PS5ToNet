@@ -8,14 +8,16 @@ Every agent reads this roadmap, AGENTS.md, and docs/WORKFLOW.md before starting.
 
 ## Current source evidence
 - Existing Party Daemon/Shell UI hooks are Discord-oriented. A join callback sets one flag and starts the UDP client; no leave/invite/message UI-response path is established yet.
+- User-supplied 12.20 artifacts show three layers: DiscordAccessor UI/API methods; SceDiscordDaemon Connect, voice-chat JSON parsing and participant events; libdiscord gateway/RTC and PlayStation voice/audio. Detailed static findings: docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md.
+- Party Daemon Connect consumes a structured voice-chat info object with channel/user/version/nonce fields and has connection/resource state checks. Participant changes are dispatched as daemon events. libdiscord resume builds token/session/sequence fields; RTC heartbeat lapse triggers cleanup; PS voice recording has explicit initialization paths. These are static decompiler observations, not validated service contracts or stable hook offsets.
+- DiscordAccessor contains managed method names for token, availability, gateway, messages, voice, and send-text APIs, but native static xrefs did not map the named methods to code. Managed metadata/runtime mapping remains open.
 - UdpClient is a prototype: it marks connected before acknowledgement, sends Syn/Ready/Join without response-driven transitions, handles only Ping/Voice inbound, parses IPv4 literals only, and uses deterministic peer identity.
-- Exact panel actions, hook data layouts, custom-service routing, response semantics, firmware behavior, and the user-owned server contract remain unknown.
-- The long-term PSN-like scope is exploratory. The staged plan must first prove a custom backend can drive one operation through the current Game Base surface, then expand based on evidence.
+- Exact panel actions, custom-service routing, response semantics, firmware behavior, and the user-owned server contract remain unknown. The long-term PSN-like scope is exploratory and staged from the existing Game Base UI.
 
 ## Probe status
-**P0 — Passive baseline instrumentation: implemented in source, unbuilt/unverified.** Existing cave counters for Party Daemon and Shell UI are polled and logged when changed. UDP transport logs sanitized packet metadata and aggregate outcomes, never payloads/audio/tokens. Details: docs/notes/2026-12-06-probe-and-logging-plan.md. No new target-process memory writes or speculative hooks were added by that instrumentation change.
+**P0 — Passive baseline instrumentation: implemented in source, unbuilt/unverified.** Existing cave counters for Party Daemon and Shell UI are polled and logged when changed. UDP transport logs sanitized packet metadata and aggregate outcomes, never payloads/audio/tokens. Details: docs/notes/2026-12-06-probe-and-logging-plan.md.
 
-**Static probe review — complete, not runtime validated.** Party Daemon and Shell UI probe opportunities, upstream send-text reference evidence, risks, and a staged plan are documented in docs/notes/2026-12-06-party-shell-probe-review.md. Source review found installer integrity gaps: unsupported firmware falls back to 13.20 offsets, many memory operation results are unchecked, and the detour assumes a 12-byte instruction boundary. Existing aggregate counters cannot establish hook success or complete event ordering.
+**Static probe review — complete, not runtime validated.** Party/Shell next probes: docs/notes/2026-12-06-party-shell-probe-review.md. Binary research: docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md. These add source-level candidate boundaries; no new runtime probes were implemented or run.
 
 ## Current active task
 **P1 — Harden and validate hook installation before trusting telemetry. Status: pending implementation/build/controlled-console validation. Owner: integrator.** Fail closed for unknown firmware, verify module/prologue assumptions, check memory operation results per hook, and expose bounded install status. Then build and validate existing counters on a controlled console before adding runtime probe points.
@@ -29,8 +31,8 @@ Done when build and controlled-console logs show expected counters; unsupported/
 After P1 validation, add passive bounded counters for known-hook null arguments, join-state guard outcomes, original user-context success/fallback, availability trampoline null/non-null result, Shell UI keep-alive/autostart outcomes, and party-flag transitions. Treat the one-bit party flag as lossy current state. Correlate with sequence numbers/coarse monotonic time only after agreeing on an event contract. Rotate/cap logs before extended capture.
 Done when controlled logs reconstruct hook outcomes and event ordering without exposing account data or UI content.
 
-### P3 — Map native actions and investigate send-text
-Map panel availability, opening, party state, join/leave, invites, messages, voice state/media, reconnect, and errors to observed callbacks and expected UI state. Compare pinned ps5-discord-ng sources. The pinned upstream Shell UI cave has a Discord send-text observation/rewrite path; this is reference evidence only, not proof of compatibility. Static-map module, caller, signature, and firmware offsets before considering a bounded passive metadata probe. Never log or rewrite message bodies as a probe.
+### P3 — Map native actions and service boundaries
+Map panel availability, opening, party connect/join/leave, invites, messages, voice state/media, reconnect, and errors to callbacks and expected UI state. Use the 12.20 static report to prioritize Connect/parser, participant-event dispatch, user mapping, gateway resume/heartbeat, RTC control, and voice-device lifecycle. Reconstruct DiscordAccessor managed methods and compare exact firmware/module identities. Static-map every candidate before adding hooks; do not use decompiler/string addresses as hook offsets.
 Done when each action has source evidence, firmware/confidence, response requirements, and unknowns listed.
 
 ### P4 — Custom service contract and one native vertical slice
@@ -53,11 +55,12 @@ Done when each added feature has an independently documented compatibility and v
 Read-only lanes can run concurrently. Implementation agents use isolated branches/worktrees and non-overlapping files. Cave context structs and their C++ memory writers are one coordinated ownership unit. Shared packet/event headers change only through the integrator after review.
 
 ## Probe safety and evidence
-Prefer counters, status, timing, and known-field reads at existing hooks. Do not dump process memory or log credentials, bearer tokens, cookies, message bodies, or audio. No speculative hooks or temporary memory writes in the baseline. Any future reversible field experiment requires exact layout/firmware evidence, an isolated controlled setup, a narrowly scoped original-value snapshot, guaranteed restoration and verification, and documented reboot recovery before execution.
+Prefer counters, status, timing, and known-field reads at existing hooks. Do not dump process memory or log credentials, bearer tokens, cookies, message bodies, account/participant identifiers, or audio. No speculative hooks or temporary memory writes in the baseline. Any future reversible field experiment requires exact layout/firmware evidence, an isolated controlled setup, a narrowly scoped original-value snapshot, guaranteed restoration and verification, and documented reboot recovery before execution.
 
 ## Links
 - Probe plan: docs/notes/2026-12-06-probe-and-logging-plan.md
 - Party/Shell probe review: docs/notes/2026-12-06-party-shell-probe-review.md
+- 12.20 binary analysis: docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md
 - Custom integration brainstorm: docs/notes/2026-12-05-next-changes-brainstorm.md
 - Native flow research: docs/notes/2026-12-05-custom-service-architecture.md
 - Progress/handoffs: docs/PROGRESS.md
