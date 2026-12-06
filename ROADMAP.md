@@ -99,3 +99,9 @@ These results prove much faster time to basic strings/format/symbol evidence, no
 
 Large-file integrated fast path verified on the 34 MB ShellCore: 2.541 s end-to-end, 2.155 s scanner time, 2,577 symbols, 43,420 relocations, 243,670 strings and 8,010 keyword candidates. This confirms rapid first results on a large file; full Ghidra decompilation is separate and remains unverified for ShellCore.
 
+## 2026-12-06 — full Ghidra timing remains under optimization
+
+Measured stock vs modified results: for 1.45 MB ELF, stock Ghidra at 4 CPUs took 89.18 s first run / 74.04 s warm; modified import+inventory took 79.24 s and generated 3,381 procedure rows. For 18.7 KB ELF, stock was 19.24 s and modified inventory path 23.32 s. Full Ghidra per-file speedup is therefore not established. Fast triage delivers the first useful format/string/symbol result in fractions of a second for these ELF/PE examples and 2.541 s for 34 MB ShellCore. These are lower-scope results, not decompilation.
+
+Two-file inventory batch: 65.69 s with MaxParallel 2 vs 75.72 s with MaxParallel 1, both successful. Fixed batch manifest initialization and inventory-complete state handling. Keep parallelism bounded and profile actual hardware. Full-analysis optimization remains an active item; max CPU 16 was slower than 4 on the medium ELF.
+
