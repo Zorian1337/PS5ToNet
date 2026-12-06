@@ -4,7 +4,7 @@ Date: 2026-12-06
 Purpose: durable handoff for the user-supplied artifact batch. Keep this index synchronized with each REA result and update ROADMAP.md plus docs/PROGRESS.md at meaningful checkpoints.
 
 ## Rules for this batch
-- Analyze one native binary at a time. ShellCore currently has an active string-inventory request; do not duplicate it or switch the session until it returns.
+- Analyze one native binary at a time. Follow the user's current smallest-first priority. ShellCore's 3,600-second REA client timeout returned no Evidence; its empty session was closed after status check to switch to smaller files. Raise the client timeout before resuming ShellCore; its checkpoint remains incomplete.
 - For each artifact record SHA-256, format/architecture, provider and analysis-profile digest, string coverage, selected function evidence, limitations, and evidence IDs.
 - Save a local provider-neutral `.rea` snapshot before closing each completed target. Verify it has nonzero Evidence records and reload it against the same artifact/profile.
 - Never commit supplied firmware binaries. Commit redacted findings and this manifest to GitHub. Keep snapshot blobs local unless size and repository policy are explicitly checked.
@@ -17,8 +17,8 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 
 | # | Artifact | Current status | Planned local snapshot |
 |---:|---|---|---|
-| 1 | `SceShellCore.elf` | Full inventory call returned no result; the targeted literal `Discord` search exceeded the REA client deadline of 3,600 seconds without Evidence. Session status afterward: target open, cleanup_pending=false. This does not prove the timed-out provider work stopped; do not repeat or close the target until REA status is clarified and the client timeout is raised. SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af`. Existing snapshot checkpoint has zero evidence and is incomplete. | `rea-snapshots/SceShellCore-12.20.rea` |
-| 2 | `[12.20]Sce.Vsh.DiscordAccessor.dll.sprx` | Prior analysis exists in `docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md`; snapshot was not saved. Reopen after ShellCore to capture a reusable snapshot. | `rea-snapshots/root-DiscordAccessor-12.20.rea` |
+| 1 | `SceShellCore.elf` | Deferred until the size-ranked smaller artifacts are analyzed. The targeted literal `Discord` search hit the 3,600-second REA client deadline with no Evidence. After a status check (open=true, cleanup_pending=false), the empty session was closed to switch to the user's smallest-first queue. Raise `mcp_servers.rea.tool_timeout_sec` above 3,600 before resuming; do not repeat the unchanged query. SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af`. Existing snapshot checkpoint has zero evidence and is incomplete. | `rea-snapshots/SceShellCore-12.20.rea` |
+| 2 | `[12.20]Sce.Vsh.DiscordAccessor.dll.sprx` | Prior analysis exists in `docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md`; snapshot was not saved. Reopen and save/verify the snapshot at its size-ranked position. | `rea-snapshots/root-DiscordAccessor-12.20.rea` |
 | 3 | `libSceInvitationDialog.sprx` | Pending | `rea-snapshots/libSceInvitationDialog-12.20.rea` |
 | 4 | `libSceLoginMgrServer.sprx` | Pending | `rea-snapshots/libSceLoginMgrServer-12.20.rea` |
 | 5 | `libSceNpFriendListDialog.sprx` | Pending | `rea-snapshots/libSceNpFriendListDialog-12.20.rea` |
@@ -31,7 +31,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 | 12 | `libSceSocialScreenDialog.sprx` | Pending | `rea-snapshots/libSceSocialScreenDialog-12.20.rea` |
 | 13 | `libSceVoiceChat.sprx` | Pending | `rea-snapshots/libSceVoiceChat-12.20.rea` |
 | 14 | `libSceVoiceQoS.sprx` | Pending | `rea-snapshots/libSceVoiceQoS-12.20.rea` |
-| 15 | `app/eboot.bin` | Prior analysis exists in `docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md`; snapshot was not saved. Reopen after ShellCore to capture a reusable snapshot. | `rea-snapshots/app-eboot-12.20.rea` |
+| 15 | `app/eboot.bin` | Prior analysis exists in `docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md`; snapshot was not saved. Reopen and save/verify the snapshot at its size-ranked position. | `rea-snapshots/app-eboot-12.20.rea` |
 | 16 | `app/libdiscord.sprx` | Prior analysis exists in `docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md`; snapshot was not saved. Reopen after ShellCore to capture a reusable snapshot. | `rea-snapshots/app-libdiscord-12.20.rea` |
 | 17 | `more/libSceNetworkProfiler.sprx` | Pending | `rea-snapshots/more-libSceNetworkProfiler-12.20.rea` |
 | 18 | `more/libSceNotificationClient.sprx` | Pending | `rea-snapshots/more-libSceNotificationClient-12.20.rea` |
@@ -48,12 +48,42 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 | 29 | `more/Sce.Vsh.VoiceAndAgent.dll.sprx` | Pending | `rea-snapshots/more-VoiceAndAgent-12.20.rea` |
 | 30 | `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` | Pending | `rea-snapshots/more-VoiceMsg-12.20.rea` |
 
-## Analysis sequence after ShellCore
-1. Reuse the prior three reports as leads, reopen each of those artifacts and save snapshots; verify hashes before merging old observations with new runs.
-2. Analyze the smaller UI and service libraries first: invitation, friend/social dialogs, login/sign-in, partner/session/service-checker utilities.
-3. Analyze party/network dependencies: NP Party, Game Intent, profiler, notification client, PSN utilities, cloud/share wrappers.
-4. Analyze voice group: VoiceChat, VoiceQoS, ShellUI VoiceChat, VoiceAndAgent, VoiceMsg wrapper.
-5. Cross-reference each supported action back to ShellCore and DiscordAccessor. Document route/callback/state contracts only when supported by evidence. Then publish the probe matrix and custom-service integration gates in ROADMAP.md.
+## Size-ordered execution plan
+
+Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler is complete; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
+
+1. `more/libSceNetworkProfiler.sprx` — 67,232 bytes — complete; [analysis](2026-12-06-rea-network-profiler-analysis.md), snapshot `rea-snapshots/more-libSceNetworkProfiler-12.20.rea`.
+2. `libSceSigninDialog.sprx` — 68,736 bytes.
+3. `libSceSocialScreen.sprx` — 68,848 bytes.
+4. `more/Sce.Vsh.CloudClient.dll.sprx` — 69,492 bytes.
+5. `libSceSocialScreenDialog.sprx` — 69,500 bytes.
+6. `more/libSceNotificationClient.sprx` — 69,500 bytes.
+7. `more/Sce.Vsh.Np.ServiceChecker2.dll.sprx` — 70,188 bytes.
+8. `libSceNpFriendListDialog.sprx` — 70,316 bytes.
+9. `more/Sce.Vsh.Np.ServiceChecker.dll.sprx` — 70,428 bytes.
+10. `libSceNpParty.sprx` — 70,588 bytes.
+11. `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` — 70,640 bytes.
+12. `more/Sce.Vsh.Np.SessionService.dll.sprx` — 70,972 bytes.
+13. `libSceNpGameIntent.sprx` — 71,136 bytes.
+14. `libSceInvitationDialog.sprx` — 71,752 bytes.
+15. `libSceVoiceQoS.sprx` — 74,648 bytes.
+16. `libSceNpPartner001.sprx` — 85,376 bytes.
+17. `libSceNpPartnerSubscription.sprx` — 85,772 bytes.
+18. `libSceLoginMgrServer.sprx` — 86,864 bytes.
+19. `more/Sce.Vsh.ShareServerPostWrapper.dll.sprx` — 87,072 bytes.
+20. `libSceVoiceChat.sprx` — 107,008 bytes.
+21. `more/Sce.Vsh.PsnUtil.dll.sprx` — 141,392 bytes.
+22. `more/Sce.Vsh.Np.RifManager.dll.sprx` — 193,576 bytes.
+23. `more/Sce.Vsh.ShellUI.VoiceChat.dll.sprx` — 198,444 bytes.
+24. `app/eboot.bin` — 433,268 bytes; prior report exists, but its snapshot must be rebuilt here.
+25. `more/Sce.Vsh.VoiceAndAgent.dll.sprx` — 775,304 bytes.
+26. `[12.20]Sce.Vsh.DiscordAccessor.dll.sprx` — 1,269,944 bytes; prior report exists, but its snapshot must be rebuilt here.
+27. `more/Sce.Vsh.DiscordAccessor.dll.sprx` — 1,269,944 bytes; distinct artifact from item 26.
+28. `more/Sce.Vsh.MessagesAccessor.dll.sprx` — 1,664,200 bytes.
+29. `app/libdiscord.sprx` — 10,334,528 bytes; prior report exists, but its snapshot must be rebuilt here.
+30. `SceShellCore.elf` — 34,093,492 bytes; resume only after the client timeout is raised.
+
+For each binary: record identity/provider/profile, collect strings first, follow relevant references and functions, distinguish observed/inferred/unknown, redact opaque identifiers and user data, save the local snapshot, confirm nonzero Evidence, reload with the same artifact hash, then update this queue and docs/PROGRESS.md.
 
 ## Interpretation boundary
 This is a static firmware artifact queue, not a claim that a custom service can replace every PSN endpoint. The immediate milestone remains using the existing Sony/Game Base UI surface with a custom service. Broader PSN-like features are separate, evidence-gated vertical slices. Static strings or functions do not establish server compatibility, authorization, or runtime behavior.
