@@ -50,7 +50,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 
 ## Size-ordered execution plan
 
-Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog and NotificationClient are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
+Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog, NotificationClient and ServiceChecker2 are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
 
 1. `more/libSceNetworkProfiler.sprx` — 67,232 bytes — complete; [analysis](2026-12-06-rea-network-profiler-analysis.md), snapshot `rea-snapshots/more-libSceNetworkProfiler-12.20.rea`.
 2. `libSceSigninDialog.sprx` — 68,736 bytes — complete; [analysis](2026-12-06-rea-signin-dialog-analysis.md), snapshot `rea-snapshots/libSceSigninDialog-12.20.rea`.
@@ -58,7 +58,7 @@ Measured sizes from the supplied files. Analyze in this order, saving and reload
 4. `more/Sce.Vsh.CloudClient.dll.sprx` — 69,492 bytes — complete; [analysis](2026-12-06-rea-cloud-client-analysis.md), snapshot `rea-snapshots/more-CloudClient-12.20.rea`.
 5. `libSceSocialScreenDialog.sprx` — 69,500 bytes — complete; [analysis](2026-12-06-rea-social-screen-dialog-analysis.md), snapshot `rea-snapshots/libSceSocialScreenDialog-12.20.rea`.
 6. `more/libSceNotificationClient.sprx` — 69,500 bytes — complete; [analysis](2026-12-06-rea-notification-client-analysis.md), snapshot `rea-snapshots/more-libSceNotificationClient-12.20.rea`.
-7. `more/Sce.Vsh.Np.ServiceChecker2.dll.sprx` — 70,188 bytes.
+7. `more/Sce.Vsh.Np.ServiceChecker2.dll.sprx` — 70,188 bytes — complete; [analysis](2026-12-06-rea-service-checker2-analysis.md), snapshot `rea-snapshots/more-ServiceChecker2-12.20.rea`.
 8. `libSceNpFriendListDialog.sprx` — 70,316 bytes.
 9. `more/Sce.Vsh.Np.ServiceChecker.dll.sprx` — 70,428 bytes.
 10. `libSceNpParty.sprx` — 70,588 bytes.
