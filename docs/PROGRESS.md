@@ -2,6 +2,15 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — SigninDialog static analysis and snapshot
+- Task: Continue the smallest-first REA queue with `libSceSigninDialog.sprx` (68,736 bytes).
+- Status: Complete static pass: 47 provider strings, 84 procedures, focused xrefs and request-path dossiers for the context/response routine, request lifecycle, dispatch adapter, and wrapper. Findings and limitations: docs/notes/2026-12-06-rea-signin-dialog-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `bc163ee1c542b55ece2695e0cfbcae635d84256a216cd76f5144056deb0f2d43`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Snapshot: saved locally to `rea-snapshots/libSceSigninDialog-12.20.rea` (1,224,463 bytes, 23 Evidence records, 4 primitive entries) and reopened against the same artifact SHA; then closed cleanly. Snapshot blob remains local, not on GitHub.
+- Finding: the module statically bridges sign-in request validation to a Login Manager Server context/interface dispatch and response/cleanup logic. Exact virtual methods and external service semantics remain unknown; no custom endpoint, schema, or messaging/party behavior was found.
+- Safety/limits: static analysis only; opaque identifiers omitted; no console/runtime/network work. Ghidra addresses are not live hook offsets.
+- Next: proceed to the next size-ranked file, `libSceSocialScreen.sprx` (68,848 bytes), string-first. Keep ShellCore last until client timeout is raised.
+
 ## 2026-12-06 — ShellCore search status update
 - The original full `list_strings(detail=summary)` request completed from the client without a result; REA’s evidence bundle still reports zero records. Ghidra session status reports the ShellCore ELF remains open and cleanup_pending=false.
 - A narrower literal `search_strings("Discord")` request is now active against the same ShellCore target. Do not infer any result until it returns. No duplicate full inventory was launched.
