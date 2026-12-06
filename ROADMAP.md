@@ -98,3 +98,8 @@ Prefer counters, status, timing, and known-field reads at existing hooks. Do not
 - ShellCore SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af` remains under worker PID `84236`; the custom per-project lock is held.
 - The status check reports the Ghidra project file still at 0 bytes, the progress marker `launched`, and no exported inventory. Treat this strictly as an import-stage running job with no analysis evidence yet. Do not launch a duplicate worker. Check log timestamp, lock and project growth before resume.
 - The local runner now reports lock/log metadata and blocks duplicate launch for an active PID; its GitHub copy is pending publication via a separate focused commit.
+
+
+## 2026-12-06 throughput benchmark handoff
+
+The user stopped the long ShellCore job; no full ShellCore inventory was produced. A fast ELF-only triage of the 34 MB ShellCore took about 4 seconds and is documented locally. A requested Ghidra timing run on `build/caves/party_cave.elf` (18,744 bytes; SHA-256 `111351bdcf077d3861cfceadc150659a9e8d182070760f8cacf7bcc3850e9bb6`) successfully imported/analyzed/saved in about 23 seconds. Inventory and pseudocode timings remain unverified because the Java post-script failed to load/compile. Failures identified and documented in `docs/PROGRESS.md`: relative path handling; stale project detection; script annotation placement; worker PowerShell profile/hash runtime compatibility; missing `TaskMonitor` import. Runner is being revised to gate `-process` on a successful import marker. Do not report the pipeline as complete until progress JSON and output files confirm it. Keep `rea-work/` local/ignored; do not upload the incomplete cache or imply it is a valid snapshot.
