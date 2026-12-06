@@ -2,6 +2,15 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — LoginMgrServer analysis and snapshot
+- Task: Continue the smallest-first REA queue with `libSceLoginMgrServer.sprx` (86,864 bytes).
+- Status: Complete static pass: 134 defined strings, 197 procedures, 177 decompilations written locally, 20 externals skipped and zero failures.
+- Findings: Local login/dialog/user lifecycle, sign-in completion, child/reserved Online ID, store-device, SharePlay, HMD and safety-notice surfaces. Startup initializes a client mutex and attempts to open `SceLoginMgrSharePlayEventFlag`. ELF export enumeration is unsupported because section headers are absent. No endpoint, wire protocol, authentication scheme or remote payload contract recovered.
+- Snapshot: `rea-snapshots/libSceLoginMgrServer-12.20.rea`, 5,655,766 bytes and 93 Evidence records; reopened against the same SHA and confirmed cached overview (197 procedures, 134 strings). Full decompiler output: `rea-snapshots/LoginMgrServer-decompilation/`; local Evidence JSON: `rea-snapshots/libSceLoginMgrServer-evidence.json`. Firmware and generated files remain local.
+- Documentation: Added `docs/notes/2026-12-06-rea-login-manager-server-analysis.md`; updated queue and roadmap.
+- Next: Size rank 19, `more/Sce.Vsh.ShareServerPostWrapper.dll.sprx` (87,072 bytes).
+- Safety: Static read-only analysis only; no console, process memory, network, or account data was accessed.
+
 ## 2026-12-06 — PartnerSubscription analysis and snapshot
 - Task: Continue the smallest-first REA queue with `libSceNpPartnerSubscription.sprx` (85,772 bytes).
 - Status: Complete static pass: 57 defined strings, 71 procedures, and 27/27 local non-external/non-thunk procedures decompiled. Reviewed the facade lifecycle, command wrappers, request/poll/cleanup path and provider/category string. Details and limits: docs/notes/2026-12-06-rea-partner-subscription-analysis.md.
