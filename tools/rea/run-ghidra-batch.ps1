@@ -8,6 +8,7 @@ param(
     [string]$Workspace,
     [ValidateRange(1,8)][int]$MaxParallel = 2,
     [ValidateRange(1,64)][int]$MaxCpu = 4,
+    [ValidateSet('auto','serial','parallel')][string]$DecompileStrategy = 'auto',
     [switch]$Deep,
     [switch]$IncludeAllFiles,
     [switch]$Status,
@@ -44,6 +45,7 @@ if (-not $Worker) {
         $manifest = Get-Content -Raw -LiteralPath $ManifestPath | ConvertFrom-Json
         if ($PSBoundParameters.ContainsKey('MaxCpu') -or -not $manifest.max_cpu) { $manifest.max_cpu = $MaxCpu }
         if ($PSBoundParameters.ContainsKey('Deep') -or $null -eq $manifest.deep) { $manifest.deep = [bool]$Deep }
+        if ($PSBoundParameters.ContainsKey('DecompileStrategy') -or -not $manifest.decompile_strategy) { $manifest.decompile_strategy = $DecompileStrategy }
         if ($manifest.manager_pid -and (Get-Process -Id ([int]$manifest.manager_pid) -ErrorAction SilentlyContinue)) {
             [pscustomobject]@{ status='already-running'; manager_pid=$manifest.manager_pid; manifest=$ManifestPath } | ConvertTo-Json
             exit 0
@@ -62,6 +64,7 @@ if (-not $Worker) {
         $manifest.max_parallel = $MaxParallel
         if ($PSBoundParameters.ContainsKey('MaxCpu') -or -not $manifest.max_cpu) { $manifest.max_cpu = $MaxCpu }
         if ($PSBoundParameters.ContainsKey('Deep') -or $null -eq $manifest.deep) { $manifest.deep = [bool]$Deep }
+        if ($PSBoundParameters.ContainsKey('DecompileStrategy') -or -not $manifest.decompile_strategy) { $manifest.decompile_strategy = $DecompileStrategy }
         $manifest.state = 'queued'
         Save-Manifest $manifest $ManifestPath
     }
@@ -96,13 +99,13 @@ if (-not $Worker) {
         New-Item -ItemType Directory -Force -Path $batchDir | Out-Null
         $batchId = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
         $ManifestPath = Join-Path $batchDir ($batchId + '.json')
-        $manifest = [pscustomobject]@{ schema=1; batch_id=$batchId; created=(Get-Date).ToString('o'); state='queued'; manager_pid=$null; max_parallel=$MaxParallel; max_cpu=$MaxCpu; deep=[bool]$Deep; workspace=$Workspace; ghidra_support=$GhidraSupport; items=@($items.ToArray()) }
+        $manifest = [pscustomobject]@{ schema=1; batch_id=$batchId; created=(Get-Date).ToString('o'); state='queued'; manager_pid=$null; max_parallel=$MaxParallel; max_cpu=$MaxCpu; decompile_strategy=$DecompileStrategy; deep=[bool]$Deep; workspace=$Workspace; ghidra_support=$GhidraSupport; items=@($items.ToArray()) }
         Save-Manifest $manifest $ManifestPath
     }
 
     $outLog = $ManifestPath + '.stdout.log'
     $errLog = $ManifestPath + '.stderr.log'
-    $arguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$($MyInvocation.MyCommand.Path)`"",'-Worker','-ManifestPath',"`"$ManifestPath`"",'-Workspace',"`"$Workspace`"",'-GhidraSupport',"`"$GhidraSupport`"",'-MaxParallel',"$MaxParallel",'-MaxCpu',"$MaxCpu")
+    $arguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$($MyInvocation.MyCommand.Path)`"",'-Worker','-ManifestPath',"`"$ManifestPath`"",'-Workspace',"`"$Workspace`"",'-GhidraSupport',"`"$GhidraSupport`"",'-MaxParallel',"$MaxParallel",'-MaxCpu',"$MaxCpu",'-DecompileStrategy',$DecompileStrategy)
     if ($Deep) { $arguments += '-Deep' }
     $manager = Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $outLog -RedirectStandardError $errLog
     $manifest.manager_pid = $manager.Id
@@ -135,7 +138,7 @@ try {
         foreach ($item in $manifest.items) {
             if ($active -ge [int]$manifest.max_parallel) { break }
             if ($item.status -ne 'queued') { continue }
-            $runnerArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$singleRunner,'-BinaryPath',$item.path,'-GhidraSupport',$manifest.ghidra_support,'-Workspace',$manifest.workspace,'-MaxCpu',[string]$manifest.max_cpu)
+            $runnerArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$singleRunner,'-BinaryPath',$item.path,'-GhidraSupport',$manifest.ghidra_support,'-Workspace',$manifest.workspace,'-MaxCpu',[string]$manifest.max_cpu,'-DecompileStrategy',[string]$manifest.decompile_strategy)
             if ($manifest.deep) { $runnerArgs += '-Deep' }
             $launchText = & powershell.exe @runnerArgs 2>&1 | Out-String
             try { $launch = $launchText | ConvertFrom-Json }
@@ -163,4 +166,3 @@ try {
 } finally {
     if ($lockStream) { $lockStream.Dispose() }
 }
-
