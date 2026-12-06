@@ -1,6 +1,6 @@
 # AI-assisted reverse-engineering setup
 
-This is the onboarding path for a new agent or workstation. Read `AGENTS.md`, `ROADMAP.md`, and `docs/REA-LARGE-BINARY-WORKFLOW.md` before analysis.
+This is the onboarding path for a new agent or workstation. Read `AGENTS.md`, `ROADMAP.md`, `docs/REA-LARGE-BINARY-WORKFLOW.md`, and `docs/CHAT-MODE-REA.md` before analysis.
 
 ## One-time workstation setup
 
@@ -36,7 +36,10 @@ The command returns a process ID and durable manifest path. Use `-Status` with t
 - Use REA for exact xrefs, complete function dossiers, export coverage, and Evidence links for claims that need deeper interpretation. Save and reload a non-empty `.rea` snapshot when REA analysis completes.
 - Handoffs include input SHA, tool versions, inventory counts, important addresses/functions, evidence IDs, confidence, limitations, and the exact next step. The next agent reads roadmap/progress and reuses existing project/output state rather than repeating broad analysis.
 - Use separate worktrees/branches for concurrent source changes. Multiple read-only binary jobs are safe only in separate Ghidra projects; never run two workers on one project.
+- Ghidra-supported binaries use `run-ghidra-checkpoint.ps1`, which first writes a quick local report then launches Ghidra in the background. Use `-FastOnly` to get only the quick report or `-SkipFastTriage` to measure Ghidra itself. Ghidra uses bounded `-MaxCpu` (default 4 based on current measurements); `-Deep` requests local pseudocode. ELF reports include symbols and relocations; other formats get a signature guess and printable strings. Fast triage is not a substitute for call graphs or decompilation. Chat-mode REA MCP workflows and their timeout/snapshot limitations are documented separately.
+- The Ghidra runner accepts any file that its installed loader recognizes, independent of suffix. For batch folders, use `-IncludeAllFiles` only on a selected artifact folder; the default extension filter avoids trying unrelated documents. Direct `-InputPaths` accept an explicit extension-free or uncommon-format file.
 
 ## Evidence and safety
 
 Static strings and decompiler output are leads, not proof of server routes or runtime behavior. Record unresolved indirect calls as unknown. Do not publish binaries, snapshots, full pseudocode, raw memory, credentials, messages, participant identifiers, or audio. Runtime probes should be passive, bounded, and separately validated on a controlled console; validate hook installation before interpreting telemetry.
+
