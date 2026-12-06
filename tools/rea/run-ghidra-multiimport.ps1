@@ -4,6 +4,7 @@ param(
     [string]$GhidraSupport = 'D:\ghildra\ghidra_12.1.3_PUBLIC\support',
     [string]$Workspace,
     [ValidateRange(1,64)][int]$MaxCpu = 4,
+    [ValidateSet('auto','serial','parallel')][string]$DecompileStrategy = 'auto',
     [switch]$Deep
 )
 
@@ -52,7 +53,7 @@ $rows = foreach ($file in $files) {
 Set-Content -LiteralPath $manifest -Value $rows -Encoding UTF8
 $projectName = 'multiimport-' + $batchId
 $mode = if ($Deep) { 'deep' } else { 'inventory' }
-$ghidraArgs = @($projectDir,$projectName,'-import',$stage,'-recursive','-max-cpu',"$MaxCpu",'-scriptPath',$scriptDirectory,'-preScript','SetAnalysisProfile.java','full','-postScript','ExportReaCheckpoint.java','batch',$manifest,$mode)
+$ghidraArgs = @($projectDir,$projectName,'-import',$stage,'-recursive','-max-cpu',"$MaxCpu",'-scriptPath',$scriptDirectory,'-preScript','SetAnalysisProfile.java','full','-postScript','ExportReaCheckpoint.java','batch',$manifest,$mode,"$MaxCpu",$DecompileStrategy)
 $watch = [Diagnostics.Stopwatch]::StartNew()
 $oldHome=$env:USERPROFILE; $oldApp=$env:APPDATA; $oldLocal=$env:LOCALAPPDATA
 try {
@@ -67,6 +68,6 @@ $results = foreach ($file in $files) {
     $progress = if (Test-Path -LiteralPath $progressPath) { Get-Content -Raw -LiteralPath $progressPath | ConvertFrom-Json } else { $null }
     [pscustomobject]@{ input=$file.path; sha256=$file.sha256; state=$progress.state; functions=$progress.total_functions; failed=$progress.failed_functions; output=$out }
 }
-$result = [pscustomobject]@{ exit_code=$exitCode; elapsed_seconds=[Math]::Round($watch.Elapsed.TotalSeconds,3); analyzer_profile='full'; mode=$mode; max_cpu=$MaxCpu; batch_root=$batchRoot; log=$log; results=@($results) }
+$result = [pscustomobject]@{ exit_code=$exitCode; elapsed_seconds=[Math]::Round($watch.Elapsed.TotalSeconds,3); analyzer_profile='full'; mode=$mode; max_cpu=$MaxCpu; decompile_strategy=$DecompileStrategy; batch_root=$batchRoot; log=$log; results=@($results) }
 $result | ConvertTo-Json -Depth 6
 if ($exitCode -ne 0 -or @($results | Where-Object {$_.state -notin @('inventory-complete','complete','complete-with-failures')}).Count -gt 0) { exit 1 }
