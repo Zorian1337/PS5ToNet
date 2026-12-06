@@ -47,3 +47,4 @@ Codex desktop official permission docs describe the permissions control beneath 
 ## Next update
 
 When REA returns, add the full provider string count/coverage, targeted string families, xrefs, selected function decompilation and confidence/limitations. Prioritize concrete ShellCore UI action → accessor/daemon call → callback/result paths for the custom service, and add a probe matrix for non-secret counters/status/timing. Update the snapshot with the completed Evidence and update ROADMAP.md and docs/PROGRESS.md.
+\n## Priority update\n\nThe latest user instruction puts the smaller supplied artifacts first. The active empty ShellCore session was closed after checking status; its metadata-only snapshot was left incomplete. Follow the size-ordered queue in [the artifact work list](2026-12-06-rea-artifact-work-queue.md), then resume ShellCore after increasing the REA client timeout above 3,600 seconds.\n
