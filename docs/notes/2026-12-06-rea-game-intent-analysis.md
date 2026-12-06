@@ -83,7 +83,7 @@ Principal source-session evidence retained in the snapshot:
 
 - Overview: `ev_713a7f6ba2421ac9f86e187f5cfd966d372ce55f70d851fa893b4a1a4e8c3f54`
 - Strings: `ev_3acf3bee849708e7fa42e70ff1b471a11c3f885ddb0c7cf32733aae1d5a340eb`
-- Procedures: `ev_ef...` (full retained inventory is in the snapshot)
+- Procedure inventory: 187 procedures; the retained complete inventory is in the snapshot.
 - Batch decompilation: `ev_aaf2f1de9dbc83dda7dbf24588aa027e53b36b7837658eba87b815b98767767f`, `ev_2f2615dcf950c8f38fe907194829d796ce57a165810dcb00e8f36adc6d301a13`, `ev_d0b1d3c47b48bc0995c7ed54931740546591eed62489f293abb1c5f99667b614`, `ev_e4a5cbcee10078a210f57cd4c4dc674e691665f9d4038203e5860fda5cbbba80`, `ev_ce0127f25306e87a81cff426f44b1386bf9dadd9308725e055af24bbf7b6a9df` (each 20/20, last batch 12/12; five total 92/92 successful).
 - Focused function dossiers include 0x2ce0 `ev_a8e5d652ac27a75a4c391edc43a7b24d9880b3f43ba7524f8f25c441a7da2a2c`, 0x2d90 `ev_0b474cfd6135c5c92c035a787ab1d7ea3d8688c62b0cb833249fe8e2225dc882`, 0x38b0 `ev_b96fd0d4b20e32b8c87935ad8d16056db82c9c00bde19cff7a40a29798e80e30`, 0xdd0 `ev_9222e38a3d73b8443d2af00f6489881a1664ccb35eafeaa4728d5c621a84fa99`, and 0xe80 `ev_2869d86097bfdbc3a77a1d4200aea725965510d801b7e791c5b3b8ef002aee41`.
 - Native-export inspector: `ev_11504f782a79beac1be7cf9479c1a326a4efaf1d742bdf0ab58cd15b0c349ef1`; export enumeration unsupported due absent ELF section headers.
