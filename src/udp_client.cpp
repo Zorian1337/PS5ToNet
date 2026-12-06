@@ -7,6 +7,7 @@
 #include <unistd.h>
 
 #include <array>
+#include <cerrno>
 #include <chrono>
 #include <cstring>
 
@@ -18,6 +19,14 @@ UdpClient::~UdpClient() {
 
 bool UdpClient::connect(const std::string& host, uint16_t port, const std::string& nickname) {
     disconnect();
+    tx_packets_.store(0);
+    tx_bytes_.store(0);
+    tx_failures_.store(0);
+    rx_packets_.store(0);
+    rx_bytes_.store(0);
+    rx_short_packets_.store(0);
+    rx_bad_magic_.store(0);
+    rx_voice_packets_.store(0);
     nickname_ = nickname;
 
     sock_fd_ = ::socket(AF_INET, SOCK_DGRAM, 0);
@@ -75,6 +84,20 @@ void UdpClient::disconnect() {
     if (recv_thread_.joinable()) {
         recv_thread_.join();
     }
+    const uint64_t tx_packets = tx_packets_.load();
+    const uint64_t rx_packets = rx_packets_.load();
+    if (tx_packets != 0 || rx_packets != 0 || tx_failures_.load() != 0 ||
+        rx_short_packets_.load() != 0 || rx_bad_magic_.load() != 0) {
+        log_printf("probe.net: summary tx_packets=%llu tx_bytes=%llu tx_failures=%llu rx_packets=%llu rx_bytes=%llu rx_short=%llu rx_bad_magic=%llu rx_voice=%llu\n",
+                   static_cast<unsigned long long>(tx_packets),
+                   static_cast<unsigned long long>(tx_bytes_.load()),
+                   static_cast<unsigned long long>(tx_failures_.load()),
+                   static_cast<unsigned long long>(rx_packets),
+                   static_cast<unsigned long long>(rx_bytes_.load()),
+                   static_cast<unsigned long long>(rx_short_packets_.load()),
+                   static_cast<unsigned long long>(rx_bad_magic_.load()),
+                   static_cast<unsigned long long>(rx_voice_packets_.load()));
+    }
 }
 
 bool UdpClient::send_voice(std::span<const uint8_t> pcm_data) {
@@ -106,7 +129,16 @@ bool UdpClient::send_packet(proto::PacketType type, proto::PacketAction action, 
     }
 
     ssize_t sent = ::send(sock_fd_, buf.data(), buf.size(), 0);
-    return sent == static_cast<ssize_t>(buf.size());
+    if (sent == static_cast<ssize_t>(buf.size())) {
+        tx_packets_.fetch_add(1);
+        tx_bytes_.fetch_add(static_cast<uint64_t>(sent));
+        return true;
+    }
+    tx_failures_.fetch_add(1);
+    log_printf("probe.net: tx_fail type=%u action=%u requested=%zu sent=%ld errno=%d\n",
+               static_cast<unsigned>(type), static_cast<unsigned>(action),
+               buf.size(), static_cast<long>(sent), errno);
+    return false;
 }
 
 void UdpClient::recv_loop() {
@@ -114,22 +146,35 @@ void UdpClient::recv_loop() {
     while (running_.load()) {
         ssize_t n = ::recv(sock_fd_, buf.data(), buf.size(), 0);
         if (n <= 0) {
+            if (running_.load()) {
+                log_printf("probe.net: recv_end result=%ld errno=%d\n", static_cast<long>(n), errno);
+            }
             break;
         }
+        rx_packets_.fetch_add(1);
+        rx_bytes_.fetch_add(static_cast<uint64_t>(n));
         if (static_cast<size_t>(n) < proto::kHeaderLength) {
+            rx_short_packets_.fetch_add(1);
             continue;
         }
         proto::PacketHeader hdr{};
         std::memcpy(&hdr, buf.data(), proto::kHeaderLength);
         if (hdr.magic != proto::kMagic) {
+            rx_bad_magic_.fetch_add(1);
             continue;
         }
         std::span<const uint8_t> payload(buf.data() + proto::kHeaderLength,
                                         static_cast<size_t>(n) - proto::kHeaderLength);
         if (hdr.action == proto::PacketAction::Ping) {
+            log_printf("probe.net: rx_control type=%u action=%u bytes=%zd\n",
+                       static_cast<unsigned>(hdr.type), static_cast<unsigned>(hdr.action), n);
             send_packet(proto::PacketType::Control, proto::PacketAction::Pong, {});
         } else if (hdr.action == proto::PacketAction::Voice && voice_cb_) {
+            rx_voice_packets_.fetch_add(1);
             voice_cb_(payload);
+        } else {
+            log_printf("probe.net: rx_control type=%u action=%u bytes=%zd\n",
+                       static_cast<unsigned>(hdr.type), static_cast<unsigned>(hdr.action), n);
         }
     }
 }
