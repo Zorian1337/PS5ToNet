@@ -176,3 +176,5 @@ On the local test host (Ghidra 12.1.3), stock Ghidra import/analysis took 19.24 
 
 A new 18.8 KB ELF object run returned and started background Ghidra in 0.654 s, with triage measured at 0.26 s; its persistent Ghidra inventory later completed with 4 functions and zero failures. The 34 MB ShellCore fast triage previously took about 4 s. See `docs/PROGRESS.md` for all comparison caveats and exact hashes.
 
+Large-file confirmation: on the supplied 34,093,492-byte ShellCore ELF, integrated `-FastOnly` returned in 2.541 seconds (2.155 seconds parser stage), with 2,577 symbols, 43,420 relocations, 243,670 string runs, and 8,010 keyword candidates. It does not perform decompilation; the previously stopped full Ghidra run remains stopped.
+
