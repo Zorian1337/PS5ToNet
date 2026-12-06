@@ -3,20 +3,24 @@ param(
     [string]$BinaryPath = 'D:\ghildra\projects\SceDiscord.rep\other\12.20\SceShellCore.elf',
     [string]$GhidraSupport = 'D:\ghildra\ghidra_12.1.3_PUBLIC\support',
     [string]$Workspace,
+    [ValidateRange(1,64)][int]$MaxCpu = 8,
+    [switch]$Deep,
     [switch]$Worker,
     [switch]$Status
 )
 
 $ErrorActionPreference = 'Stop'
-$scriptDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
+$scriptDirectory = Split-Path -Parent $PSCommandPath
 if ([string]::IsNullOrWhiteSpace($Workspace)) { $Workspace = Split-Path -Parent (Split-Path -Parent $scriptDirectory) }
+$Workspace = [IO.Path]::GetFullPath($Workspace)
 $BinaryPath = (Resolve-Path -LiteralPath $BinaryPath).Path
 $analyzeHeadless = Join-Path $GhidraSupport 'analyzeHeadless.bat'
 $scriptPath = Join-Path $scriptDirectory 'ExportReaCheckpoint.java'
 if (-not (Test-Path -LiteralPath $analyzeHeadless)) { throw "Ghidra headless launcher not found: $analyzeHeadless" }
 if (-not (Test-Path -LiteralPath $scriptPath)) { throw "Ghidra export script not found: $scriptPath" }
-
-$hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $BinaryPath).Hash.ToLowerInvariant()
+$stream = [IO.File]::OpenRead($BinaryPath)
+$shaProvider = [Security.Cryptography.SHA256]::Create()
+try { $hash = [BitConverter]::ToString($shaProvider.ComputeHash($stream)).Replace('-', '').ToLowerInvariant() } finally { $stream.Dispose(); $shaProvider.Dispose() }
 $baseName = [IO.Path]::GetFileName($BinaryPath)
 $safeName = [regex]::Replace($baseName, '[^A-Za-z0-9_.-]', '_')
 $root = Join-Path $Workspace (Join-Path 'rea-work' (Join-Path ($safeName + '-' + $hash.Substring(0, 12)) 'export'))
@@ -50,6 +54,10 @@ if (-not $Worker) {
             [pscustomobject]@{ status='already-complete'; progress=$prior; sha256=$hash; output=$root } | ConvertTo-Json -Depth 5
             exit 0
         }
+        if ($prior.state -eq 'inventory-complete' -and -not $Deep) {
+            [pscustomobject]@{ status='already-inventory-complete'; progress=$prior; sha256=$hash; output=$root } | ConvertTo-Json -Depth 5
+            exit 0
+        }
         $existingPidPath = Join-Path $root 'worker.pid'
         $existingPid = if (Test-Path -LiteralPath $existingPidPath) { [int](Get-Content -Raw -LiteralPath $existingPidPath) } else { 0 }
         if ($existingPid -gt 0 -and (Get-Process -Id $existingPid -ErrorAction SilentlyContinue)) {
@@ -59,10 +67,11 @@ if (-not $Worker) {
     }
     $state = if (Test-Path -LiteralPath $completeMarker) { (Get-Content -Raw -LiteralPath $completeMarker | ConvertFrom-Json).state } else { 'queued' }
     Set-Content -LiteralPath $completeMarker -Value (@{ state='launching'; previous_state=$state; input_sha256=$hash; input=$BinaryPath; started=(Get-Date).ToString('o') } | ConvertTo-Json) -NoNewline
-    $workerArguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$($MyInvocation.MyCommand.Path)`"",'-Worker','-BinaryPath',"`"$BinaryPath`"",'-GhidraSupport',"`"$GhidraSupport`"",'-Workspace',"`"$Workspace`"")
+    $workerArguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$($PSCommandPath)`"",'-Worker','-BinaryPath',"`"$BinaryPath`"",'-GhidraSupport',"`"$GhidraSupport`"",'-Workspace',"`"$Workspace`"",'-MaxCpu',"$MaxCpu")
+    if ($Deep) { $workerArguments += '-Deep' }
     $workerOut = Join-Path $logDir ($projectName + '.launcher.stdout.log')
     $workerErr = Join-Path $logDir ($projectName + '.launcher.stderr.log')
-    $proc = Start-Process -FilePath 'powershell.exe' -ArgumentList $workerArguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $workerOut -RedirectStandardError $workerErr
+    $proc = Start-Process -FilePath 'powershell.exe' -ArgumentList $workerArguments -WindowStyle Hidden -PassThru -WorkingDirectory $Workspace -RedirectStandardOutput $workerOut -RedirectStandardError $workerErr
     New-Item -ItemType Directory -Force -Path $root | Out-Null
     Set-Content -LiteralPath (Join-Path $root 'worker.pid') -Value $proc.Id -NoNewline
     Set-Content -LiteralPath $completeMarker -Value (@{ state='launched'; previous_state=$state; input_sha256=$hash; input=$BinaryPath; started=(Get-Date).ToString('o'); worker_pid=$proc.Id } | ConvertTo-Json) -NoNewline
@@ -75,12 +84,14 @@ $lockPath = $workerLockPath
 try { $lockStream = [IO.File]::Open($lockPath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None) }
 catch { throw "Another worker holds the project lock ($lockPath). Check -Status and wait for that process before resuming." }
 try {
-if (Test-Path -LiteralPath $projectFile) {
-    $mode = @('-process', $projectName)
+$importMarker = Join-Path $root 'ghidra-import.ok'
+if (Test-Path -LiteralPath $importMarker) {
+    $mode = @('-process', $baseName)
 } else {
     $mode = @('-import', $BinaryPath)
 }
-$ghidraArgs = @($projectDir,$projectName) + $mode + @('-scriptPath',$scriptDirectory,'-postScript','ExportReaCheckpoint.java',$root,$hash)
+$exportMode = if ($Deep) { 'deep' } else { 'inventory' }
+$ghidraArgs = @($projectDir,$projectName) + $mode + @('-max-cpu',"$MaxCpu",'-scriptPath',$scriptDirectory,'-postScript','ExportReaCheckpoint.java',$root,$hash,$exportMode)
 "[$(Get-Date -Format o)] START sha256=$hash mode=$($mode[0]) input=$BinaryPath" | Add-Content -LiteralPath $log
 $oldUserProfile = $env:USERPROFILE
 $oldAppData = $env:APPDATA
@@ -101,6 +112,7 @@ try {
     $env:LOCALAPPDATA = $oldLocalAppData
 }
 "[$(Get-Date -Format o)] EXIT code=$exitCode" | Add-Content -LiteralPath $log
+if (($logText = Get-Content -LiteralPath $log -Raw) -match 'REPORT: Import succeeded') { Set-Content -LiteralPath $importMarker -Value $hash -NoNewline }
 exit $exitCode
 } finally {
     if ($lockStream) { $lockStream.Dispose() }
