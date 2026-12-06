@@ -22,7 +22,7 @@ Alternatively, Script Manager's **Script Directories / Bundle Manager** action c
 
 The output directory is a durable checkpoint. The exporter writes the input hash, strings, string references, function inventory, and progress state. Deep mode additionally writes call references and one pseudocode file per function. Running it again against the same output directory resumes missing per-function files; a hash mismatch is rejected.
 
-To stop using the feature, remove the `tools\rea` script directory from Script Manager. This does not alter Ghidra settings or other script paths. To use it on another machine, copy `tools\rea\ExportReaCheckpoint.java` and add its containing directory as a script directory.
+To stop using the feature, remove `ExportReaCheckpoint.java` from `%USERPROFILE%\ghidra_scripts`, or remove the added `tools\rea` path if you used Bundle Manager. To use it on another machine, copy the script into that Ghidra user's `ghidra_scripts` folder or register its containing directory.
 
 ## What it speeds up
 
