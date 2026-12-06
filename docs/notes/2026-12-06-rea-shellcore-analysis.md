@@ -25,7 +25,7 @@ The request is string-first, followed by cross-reference/function analysis using
 
 ## Request status
 
-REA accepted the file and returned the identity above. The first `list_strings(detail=summary)` request ran for about 90 minutes without a provider result or error. Closing the analysis saved only an empty evidence checkpoint and stopped that request. REA then reopened the target with that checkpoint and a second string-inventory request was started; it is still pending. No inventory count or ShellCore function findings are available yet.
+REA accepted the file and returned the identity above. The first `list_strings(detail=summary)` request ran for about 90 minutes without returning a result. Closing the analysis saved only an empty evidence checkpoint and stopped that request. REA reopened the target and a second full inventory call later completed from the client without a result; `get_evidence_bundle(detail=summary)` still reports zero records. REA session status reports the ShellCore target remains open and cleanup_pending=false. A narrower literal `search_strings("Discord")` request is now pending. No inventory count or ShellCore function findings are available yet.
 
 The first three artifacts established useful analysis context, documented in [the earlier binary report](2026-12-06-rea-ps5-discord-binary-analysis.md):
 - Shell UI/DiscordAccessor carries UI-facing availability, token, gateway, voice, and messaging methods.
