@@ -1,7 +1,7 @@
 # REA analysis: SceShellCore.elf (12.20)
 
 Date: 2026-12-06
-Status: Analysis opened; full string inventory request still pending. This file is a durable checkpoint and will be expanded with REA results if the request completes.
+Status: Analysis opened; complete string inventory is still pending. A reusable snapshot path is configured; its first checkpoint had metadata only and must be overwritten after evidence is collected.
 
 ## Artifact identity
 
@@ -25,17 +25,25 @@ The request is string-first, followed by cross-reference/function analysis using
 
 ## Request status
 
-REA accepted the file and returned the identity above. A complete `list_strings(detail=summary)` request was started, but has remained pending for about one hour without a provider result or error. The request has not been restarted or duplicated. Inventory count and any function-level conclusions remain unknown at this checkpoint.
+REA accepted the file and returned the identity above. The first `list_strings(detail=summary)` request ran for about 90 minutes without a provider result or error. Closing the analysis saved only an empty evidence checkpoint and stopped that request. REA then reopened the target with that checkpoint and a second string-inventory request was started; it is still pending. No inventory count or ShellCore function findings are available yet.
 
 The first three artifacts established useful analysis context, documented in [the earlier binary report](2026-12-06-rea-ps5-discord-binary-analysis.md):
 - Shell UI/DiscordAccessor carries UI-facing availability, token, gateway, voice, and messaging methods.
 - Party Daemon Connect parses voice-chat info, and participant changes become daemon-side events.
 - libdiscord handles gateway resume/RTC heartbeat and PlayStation audio initialization.
 
-## Persistence and snapshot limitation
+## Snapshot workflow and status
 
-REA's local Ghidra project is ephemeral and must be saved with `close_binary(snapshot_path=...)` before closing. This workspace session is configured with read-only filesystem access, so no local snapshot output has been written. The GitHub research note is the durable checkpoint available so far. Once workspace write access is available, preserve snapshots for this artifact and, if needed, reopen the previous three artifacts and save their snapshots too. Do not claim their prior ephemeral sessions were saved; they were closed without snapshot paths.
+REA snapshots are written by `close_binary(snapshot_path=...)`; they can be loaded later by passing the same `snapshot_path` to `open_binary`. The source artifact digest, provider, and analysis profile must match. A snapshot is useful only if the analysis Evidence has completed and been retained before closing.
+
+- A writable local output folder was created with the normal approval flow: `F:\tools\PS5ToNet\rea-snapshots\`.
+- First checkpoint: `F:\tools\PS5ToNet\rea-snapshots\SceShellCore-12.20.rea`, 2,002 bytes, zero evidence records. It saved artifact/session metadata but not strings or function analysis.
+- REA reopened the same artifact with that snapshot and confirmed the artifact SHA-256. A new full string inventory is running.
+- After string/function Evidence is available, close with `overwrite: true` and the same snapshot path. Verify `evidence_records > 0`, then test reload with `open_binary(path, snapshot_path)`.
+- The earlier three artifact sessions were closed without snapshots. Their old ephemeral analysis cannot be retroactively saved; they must be reopened and reanalyzed if reusable REA snapshots are required.
+
+Codex desktop official permission docs describe the permissions control beneath the composer. Select **Ask for approval** for workspace write with approval outside the boundary, or a custom profile with `sandbox_mode = "workspace-write"` and `approval_policy = "on-request"`. Avoid **Full access** for this task. If the control is hidden/locked, organization policy or the current managed profile may control it. [Official permissions and sandbox guide](https://learn.chatgpt.com/docs/sandboxing?surface=app).
 
 ## Next update
 
-When REA returns, add the full provider string count/coverage, targeted string families, xrefs, selected function decompilation and confidence/limitations. Prioritize concrete ShellCore UI action → accessor/daemon call → callback/result paths for the custom service, and add a probe matrix for non-secret counters/status/timing. Update ROADMAP.md and docs/PROGRESS.md after the results. Revisit snapshot persistence before closing the active REA session.
+When REA returns, add the full provider string count/coverage, targeted string families, xrefs, selected function decompilation and confidence/limitations. Prioritize concrete ShellCore UI action → accessor/daemon call → callback/result paths for the custom service, and add a probe matrix for non-secret counters/status/timing. Update the snapshot with the completed Evidence and update ROADMAP.md and docs/PROGRESS.md.
