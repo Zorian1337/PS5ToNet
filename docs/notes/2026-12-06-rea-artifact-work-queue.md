@@ -43,7 +43,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 | 24 | `more/Sce.Vsh.Np.ServiceChecker2.dll.sprx` | Complete: 102 strings, 26 procedures, service availability/request lifecycle metadata reviewed; snapshot saved (25 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-service-checker2-analysis.md). | `rea-snapshots/more-ServiceChecker2-12.20.rea` |
 | 25 | `more/Sce.Vsh.Np.SessionService.dll.sprx` | Complete: 123 strings, 41 procedures (38 non-external decompilations); session/join/invitation vocabulary and an opaque field-copy helper reviewed. [Analysis](2026-12-06-rea-session-service-analysis.md). | `rea-snapshots/more-SessionService-12.20.rea` |
 | 26 | `more/Sce.Vsh.PsnUtil.dll.sprx` | Pending | `rea-snapshots/more-PsnUtil-12.20.rea` |
-| 27 | `more/Sce.Vsh.ShareServerPostWrapper.dll.sprx` | Pending | `rea-snapshots/more-ShareServerPostWrapper-12.20.rea` |
+| 27 | `more/Sce.Vsh.ShareServerPostWrapper.dll.sprx` | Checkpoint only: first Ghidra inventory did not return before client cancellation; no Evidence collected. A 2,002-byte empty snapshot exists but cannot accelerate analysis. See [checkpoint](2026-12-06-rea-share-server-post-wrapper-checkpoint.md). | `rea-snapshots/more-ShareServerPostWrapper-12.20.rea` |
 | 28 | `more/Sce.Vsh.ShellUI.VoiceChat.dll.sprx` | Pending | `rea-snapshots/more-ShellUI-VoiceChat-12.20.rea` |
 | 29 | `more/Sce.Vsh.VoiceAndAgent.dll.sprx` | Pending | `rea-snapshots/more-VoiceAndAgent-12.20.rea` |
 | 30 | `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` | Complete: 161 strings, 37 procedures (34 non-external decompiled); voice-message API vocabulary and opaque native indirection reviewed. [Analysis](2026-12-06-rea-voice-message-wrapper-analysis.md). | `rea-snapshots/more-VoiceMsg-12.20.rea` |
@@ -70,7 +70,7 @@ Measured sizes from the supplied files. Analyze in this order, saving and reload
 16. `libSceNpPartner001.sprx` — 85,376 bytes — complete; [analysis](2026-12-06-rea-partner001-analysis.md), snapshot `rea-snapshots/libSceNpPartner001-12.20.rea`.
 17. `libSceNpPartnerSubscription.sprx` — 85,772 bytes — complete; [analysis](2026-12-06-rea-partner-subscription-analysis.md), snapshot `rea-snapshots/libSceNpPartnerSubscription-12.20.rea`.
 18. `libSceLoginMgrServer.sprx` — 86,864 bytes — complete; [analysis](2026-12-06-rea-login-manager-server-analysis.md), snapshot `rea-snapshots/libSceLoginMgrServer-12.20.rea`.
-19. `more/Sce.Vsh.ShareServerPostWrapper.dll.sprx` — 87,072 bytes.
+19. `more/Sce.Vsh.ShareServerPostWrapper.dll.sprx` — 87,072 bytes — next; checkpoint has zero Evidence, resume after raising client deadline if needed. [checkpoint](2026-12-06-rea-share-server-post-wrapper-checkpoint.md).
 20. `libSceVoiceChat.sprx` — 107,008 bytes.
 21. `more/Sce.Vsh.PsnUtil.dll.sprx` — 141,392 bytes.
 22. `more/Sce.Vsh.Np.RifManager.dll.sprx` — 193,576 bytes.
