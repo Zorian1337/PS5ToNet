@@ -95,3 +95,11 @@ Use `-FastOnly` to return only the fast report. Use `-SkipFastTriage` if a calle
 
 The integrated `-FastOnly` path was run on the supplied 34,093,492-byte ShellCore ELF. Wall time was 2.541 seconds including SHA-256 and command startup; the parser stage measured 2.155 seconds. It returned 2,577 symbols, 43,420 relocations, 243,670 printable string runs, and 8,010 keyword candidates. This is a fast triage inventory only; it does not replace the stopped full Ghidra analysis or produce control flow/pseudocode.
 
+## Full Ghidra and multi-file speed audit — 2026-12-06
+
+The richer Ghidra path is not yet proven faster per binary. On the 1.45 MB `ps5_udpvoice.elf`, stock Ghidra at 4 CPUs took 89.18 s on the first run and 74.04 s on a warm repeat. Modified import plus inventory took 79.24 s (including 0.491 s fast triage), exported 3,381 procedures, and completed successfully. This lies within stock run variance and is 7% slower than the warm stock repeat. On the 18.7 KB ELF, modified import+inventory took 23.32 s vs stock import+analysis 19.24 s. Extra outputs explain some overhead; no full Ghidra speedup is claimed.
+
+A two-file small-binary batch (party and Shell UI cave ELFs, max CPU 4) completed both inventories in 65.69 s at MaxParallel 2 and 75.72 s at MaxParallel 1: 13.2% higher aggregate throughput in this one run. Keep bounded parallelism and validate it on target hardware. The batch test exposed two scheduler defects, now fixed: initialize `manager_pid` in new manifests, and treat `inventory-complete` as terminal when `-Deep` is off.
+
+The demonstrated speed improvement is time to first triage evidence: <1 s for the 18 KB and 1.45 MB ELF examples, 0.569 s for a 360 KB Windows PE, and 2.541 s end-to-end for the 34 MB ShellCore ELF. This quick phase omits decompilation/control-flow; the objective of making full Ghidra analysis faster remains open. Max CPU 16 was slower (95.30 s) than tested 4-CPU runs, so 4 remains the default.
+
