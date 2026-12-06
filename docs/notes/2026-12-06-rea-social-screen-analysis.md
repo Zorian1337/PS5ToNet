@@ -16,7 +16,7 @@ This makes the artifact a useful boundary for future Social Screen UI/IPC explor
 
 ## Inventory
 
-- Ghidra-defined strings: 44. Relevant named strings: `SceSocialScreenIpcClient` at `0x4884`, `SceSsLibRes_Rwlk` at `0x489d`, and `SceSocialScreenIpc` at `0x48ae`. Thirty-one opaque identifier-like strings are omitted/redacted; dependency/build metadata remains in REA evidence rather than copied into this report.
+- Ghidra-defined strings: 44. Relevant named strings: `SceSocialScreenIpcClient` at `0x4884`, `SceSsLibRes_Rwlk` at `0x489d`, and `SceSocialScreenIpc` at `0x48ae`. Thirty-two opaque identifier-like strings are omitted/redacted; dependency/build metadata remains in REA evidence rather than copied into this report.
 - Ghidra-defined procedures: 96. Most procedure names are opaque/default labels, so prioritization used the named string cross-reference and caller graph.
 - Binary overview: image base `0x0`, ten observed memory regions, 96 procedures and 44 defined strings (Evidence `ev_a01344da8b519fe11b520ab190bc33799c771a7b13d1a6eab579e76c3f493b15`).
 - Export enumeration: unsupported. The ELF has no section headers and REA's dynamic-segment symbol enumeration is not implemented; zero exports examined is not proof of zero exports (summary Evidence `ev_16874a4a959fac4422c0b10e4887918520ae98abb1cddd2ca7147f6a837ffdf7`).
@@ -35,7 +35,7 @@ The routine checks a global state/pointer and returns an existing value when set
 
 The caller-provided context is validated and any prior resource/connection is conditionally released. The routine allocates a `0x1800`-sized region, constructs the `SceSocialScreenIpcClient` service name, obtains/creates an IPC client/connection, then invokes a virtual method at vtable offset `+0x80`. The request includes a small command/result structure; one visible command-like byte sequence is `@KL`, but its meaning is unknown. A successful path updates an internal state field to 2. Failure paths release connection/object/buffer resources and clear the stored pointers. These names and structure sizes are only Ghidra decompiler observations; API signatures and exact IPC semantics remain unresolved.
 
-The function is 2,834 pseudocode code units, with 30 basic blocks, 12 resolved callees, three unresolved call destinations, and three referenced strings. The directly relevant string xrefs from `0x4884` lead to `0xa8c` within this function; the Social Screen IPC name is referenced at `0xa7c` and `0xa84`. Evidence: function dossier `ev_aafca02d3fd4c27fc44ea0571df090bccae3889e196b193a76f54d3b2d171481`; string xref `ev_a995ccd1e402c47a1c9986f2491baaa01adcd27115082308ac708daa1a6dd131`; referenced strings view `ev_...` (see retained snapshot).
+The function is 2,834 pseudocode code units, with 30 basic blocks, 12 resolved callees, three unresolved call destinations, and three referenced strings. The directly relevant string xrefs from `0x4884` lead to `0xa8c` within this function; the Social Screen IPC name is referenced at `0xa7c` and `0xa84`. Evidence: function dossier `ev_aafca02d3fd4c27fc44ea0571df090bccae3889e196b193a76f54d3b2d171481`; string xref `ev_a995ccd1e402c47a1c9986f2491baaa01adcd27115082308ac708daa1a6dd131`; referenced strings view `ev_cd837181e7699bbff94a95f142776490a67313056ce980056ea556ea3dd1de03`.
 
 The request boundary is valuable for future static mapping, but its vtable operation and command/result meanings are not named. Do not infer it routes to PSN or the custom backend.
 
