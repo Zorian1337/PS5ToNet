@@ -2,6 +2,14 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — NP Party IPC analysis and snapshot
+- Task: Continue the smallest-first REA queue with `libSceNpParty.sprx` (70,588 bytes).
+- Status: Complete static pass: 73 defined strings, 117 procedures (97 in-image functions batch-decompiled; 20 external entries), Party module/service initialization, 25 IPC command wrappers, event poll/dispatch and callback registration paths. Findings and limitations: docs/notes/2026-12-06-rea-np-party-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `6b27815269b964de64553c9ab76b3edc56154b8c8de53e581ed75c4b90929c48`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Finding: initializes `ScePartyIpcService`, sends commands `0x210000`–`0x210018` through one client vtable path, and receives event codes `0x00`–`0x18) with callback/cache state. Numeric operations remain unnamed; no remote host or wire protocol was found.
+- Snapshot: `rea-snapshots/libSceNpParty-12.20.rea`, 1,496,748 bytes, 61 Evidence records; reopened against the same SHA with retained inventory and function Evidence, then closed cleanly. Snapshot remains local.
+- Next: `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` (70,640 bytes), string-first.
+
 ## 2026-12-06 — ServiceChecker analysis and snapshot
 - Task: Continue the smallest-first REA queue with `more/Sce.Vsh.Np.ServiceChecker.dll.sprx` (70,428 bytes).
 - Status: Complete static pass: 93 defined strings, 33 procedures and a complete batch decompilation; focused review of service-checker availability/request metadata, generated indirect-call stubs, and loader init/fini paths. Findings and limits: docs/notes/2026-12-06-rea-service-checker-analysis.md.
