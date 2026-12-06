@@ -22,7 +22,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 | 3 | `libSceInvitationDialog.sprx` | Pending | `rea-snapshots/libSceInvitationDialog-12.20.rea` |
 | 4 | `libSceLoginMgrServer.sprx` | Pending | `rea-snapshots/libSceLoginMgrServer-12.20.rea` |
 | 5 | `libSceNpFriendListDialog.sprx` | Complete: 63 strings, 110 procedures, focused init/context paths reviewed; snapshot saved (19 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-friend-list-dialog-analysis.md). | `rea-snapshots/libSceNpFriendListDialog-12.20.rea` |
-| 6 | `libSceNpGameIntent.sprx` | Pending | `rea-snapshots/libSceNpGameIntent-12.20.rea` |
+| 6 | `libSceNpGameIntent.sprx` | Complete: 79 strings, 187 procedures; all 92 non-external, non-thunk functions decompiled. Reviewed GameIntent/SessionService client setup, local IPC request wrappers, callback lifecycle and bounded map/list helpers. [Analysis](2026-12-06-rea-game-intent-analysis.md). | `rea-snapshots/libSceNpGameIntent-12.20.rea` |
 | 7 | `libSceNpPartner001.sprx` | Pending | `rea-snapshots/libSceNpPartner001-12.20.rea` |
 | 8 | `libSceNpPartnerSubscription.sprx` | Pending | `rea-snapshots/libSceNpPartnerSubscription-12.20.rea` |
 | 9 | `libSceNpParty.sprx` | Complete: 73 strings, 117 procedures (97 in-image decompiled); initialization, 25 IPC command wrappers, event dispatcher and callback registration reviewed. [Analysis](2026-12-06-rea-np-party-analysis.md). | `rea-snapshots/libSceNpParty-12.20.rea` |
@@ -50,7 +50,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 
 ## Size-ordered execution plan
 
-Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog, NotificationClient, ServiceChecker2, FriendListDialog, ServiceChecker, NpParty, VoiceMsgWrapper and SessionService are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
+Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog, NotificationClient, ServiceChecker2, FriendListDialog, ServiceChecker, NpParty, VoiceMsgWrapper, SessionService and GameIntent are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
 
 1. `more/libSceNetworkProfiler.sprx` — 67,232 bytes — complete; [analysis](2026-12-06-rea-network-profiler-analysis.md), snapshot `rea-snapshots/more-libSceNetworkProfiler-12.20.rea`.
 2. `libSceSigninDialog.sprx` — 68,736 bytes — complete; [analysis](2026-12-06-rea-signin-dialog-analysis.md), snapshot `rea-snapshots/libSceSigninDialog-12.20.rea`.
