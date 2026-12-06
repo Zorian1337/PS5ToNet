@@ -37,6 +37,10 @@ Controlled deep-export comparison used the same saved/analyzed Ghidra project fo
 
 The small-workload policy was checked on the two cave ELFs with nine functions total. `auto` selected serial and completed deep export in 23.016 s end-to-end; forced parallel took 25.435 s in a separate run. The total includes full import/analysis and so has normal run variation, but the per-export timing confirms the work is too small to amortize pool overhead. Automatic mode therefore stays serial under 32 pending functions. Strings, string xrefs, procedures, and call edges were verified unchanged after combining the string and xref scans into one data traversal.
 
+A separate single-file analyzer-thread check on the 18,680-byte party ELF measured 23.139 s at `-MaxCpu 1` and 21.792 s at `-MaxCpu 4` for the same full-profile inventory job. Four CPUs was faster in this run; it produced the same 4-function inventory. The stock import-only baseline remains 19.24 s, so the modified full-output job is still slower in raw wall time because it also runs scripts and exports evidence. This does not satisfy a claim of faster small-file Ghidra import/analysis; startup/analyzer performance remains active work.
+
+The 4-CPU log separates some fixed cost: Ghidra headless startup reached ready at 8.057 s, and extension class discovery took 1.010 s. This gives a concrete target for the next small-job optimization: safely reuse warm Ghidra state or run several inputs per invocation, without sharing mutable profiles across simultaneous workers.
+
 ## Limits and next measurement
 
 - One JVM serializes Ghidra's import/analysis per input in this observed run. It reduces repeated setup; it does not make one unusually expensive binary's analyzer faster.
