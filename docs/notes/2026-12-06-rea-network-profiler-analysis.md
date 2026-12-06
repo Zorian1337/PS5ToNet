@@ -13,7 +13,7 @@ Status: Static analysis complete for the available Ghidra-defined inventory and 
 - Provider: Ghidra 12.1.3
 - Analysis profile digest: `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`
 - Image base in the analyzed view: `0x0`. Addresses below are analysis-image coordinates, not validated runtime hook offsets.
-- Local snapshot: `rea-snapshots/more-libSceNetworkProfiler-12.20.rea` (310,798 bytes; 15 Evidence records, 5 primitive bindings, 1 workflow binding). It was reopened against the same path and REA returned the same artifact SHA-256.
+- Local snapshot: `rea-snapshots/more-libSceNetworkProfiler-12.20.rea` (361,830 bytes; 17 Evidence records, 7 primitive bindings, 1 workflow binding). It was reopened against the same path and REA returned the same artifact SHA-256.
 
 ## Strings
 
@@ -34,7 +34,7 @@ REA reported 7 procedures. The inventory includes loader entry/finalization code
 - `0x120` (`_DT_FINI`): 142-byte finalization routine with a one-time guard, a callback-or-fallback path, an external thunk, and a non-null function-pointer table walk. It marks the guard on completion. Two call targets remain unresolved in REA's dossier; no service semantics are established.
 - `0xe0`: 3-byte helper returning zero. REA records a direct call from the finalization routine's fallback path.
 - `0xf0`: 2-instruction procedure with no recorded callers, callees, or references. Its provider-generated name is redacted; the evidence does not establish a meaningful role.
-- `0x110` and `0xd000`: the procedure inventory classifies these as a thunk chain ending at an external symbol. The external identity and behavior are not established.
+- `0x110`: a 6-byte thunk performing an indirect jump through a pointer slot; Ghidra resolves it to `0xd000`. `0xd000` is a one-byte thunk whose body is not valid decoded instruction data in this mapping and whose target is an external symbol. The actual external identity and behavior remain unknown. This chain is not evidence of a profiler protocol operation.
 - `0x10` and `0x120` contain indirect calls. Ghidra reports unresolved destinations for two calls in the finalizer; these remain unknown.
 
 Ghidra pseudocode, names, calling conventions, and addresses are analysis observations, not original source or stable runtime locations.
@@ -58,7 +58,7 @@ Recommended follow-up is limited to cross-checking this module's imports and run
 - Function dossiers: `0xe0` `ev_d58c111b0d2cb54d5961f2b296f08327cf3effd10ed180054b7680381dc6e3cc`; `0x120` `ev_b00a0b337c80999c358915ca8d963b6f3857d6f3b32e8cb2c5547a54ec9d175b`; `0x10` `ev_e782529de83250bddedf47cbee3a6941dea0993dc7b0eb9b9387d33de4b75a0a`; `0xf0` summary `ev_95ce439104a14584990d535cd2cefd101365a2d8d4a5cea82e8cc540e05f3e58`.
 - ELF export inspection: `ev_28238431dabc7780f9bd2d93fba7b7b1aefd79e3145f0ef9f50f241f6926c57d`.
 - Binary overview: `ev_69c066a779f12b9578648a76e5c868882faa7d0f85174fcaabc58968bd0bcee0`.
-- Thunk relationships came from procedure-inventory evidence; extra direct thunk disassembly was not completed.
+- Direct thunk dossiers: `0x110` `ev_808150602a8b2e78619d89de0f045f79a7577fec9d81a50543819eaa19aeefd9`; `0xd000` `ev_cad5ca544bd6aa68c5602cfeb6547565174344010325ecb9003bac9b3c3f8ab9`.
 
 ## Limits and next step
 
