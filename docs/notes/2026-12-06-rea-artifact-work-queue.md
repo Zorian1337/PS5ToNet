@@ -30,7 +30,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 | 11 | `libSceSocialScreen.sprx` | Complete: 44 strings, 96 procedures, Social Screen IPC initialization path traced; snapshot saved (27 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-social-screen-analysis.md). | `rea-snapshots/libSceSocialScreen-12.20.rea` |
 | 12 | `libSceSocialScreenDialog.sprx` | Complete: 48 strings, 99 procedures, focused context/object setup reviewed; snapshot saved (18 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-social-screen-dialog-analysis.md). | `rea-snapshots/libSceSocialScreenDialog-12.20.rea` |
 | 13 | `libSceVoiceChat.sprx` | Pending | `rea-snapshots/libSceVoiceChat-12.20.rea` |
-| 14 | `libSceVoiceQoS.sprx` | Pending | `rea-snapshots/libSceVoiceQoS-12.20.rea` |
+| 14 | `libSceVoiceQoS.sprx` | Complete: 66 strings, 126 procedures (34 local non-thunk functions decompiled); reviewed mode-dependent QoS initialization, slot/record lifecycle, value mapping and stale-measurement checks. [Analysis](2026-12-06-rea-voice-qos-analysis.md). | `rea-snapshots/libSceVoiceQoS-12.20.rea` |
 | 15 | `app/eboot.bin` | Prior analysis exists in `docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md`; snapshot was not saved. Reopen and save/verify the snapshot at its size-ranked position. | `rea-snapshots/app-eboot-12.20.rea` |
 | 16 | `app/libdiscord.sprx` | Prior analysis exists in `docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md`; snapshot was not saved. Reopen after ShellCore to capture a reusable snapshot. | `rea-snapshots/app-libdiscord-12.20.rea` |
 | 17 | `more/libSceNetworkProfiler.sprx` | Complete: 16 strings, 7 procedures, loader/thunk inventory reviewed; snapshot saved (17 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-network-profiler-analysis.md). | `rea-snapshots/more-libSceNetworkProfiler-12.20.rea` |
@@ -50,7 +50,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 
 ## Size-ordered execution plan
 
-Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog, NotificationClient, ServiceChecker2, FriendListDialog, ServiceChecker, NpParty, VoiceMsgWrapper, SessionService, GameIntent and InvitationDialog are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
+Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog, NotificationClient, ServiceChecker2, FriendListDialog, ServiceChecker, NpParty, VoiceMsgWrapper, SessionService, GameIntent, InvitationDialog and VoiceQoS are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
 
 1. `more/libSceNetworkProfiler.sprx` — 67,232 bytes — complete; [analysis](2026-12-06-rea-network-profiler-analysis.md), snapshot `rea-snapshots/more-libSceNetworkProfiler-12.20.rea`.
 2. `libSceSigninDialog.sprx` — 68,736 bytes — complete; [analysis](2026-12-06-rea-signin-dialog-analysis.md), snapshot `rea-snapshots/libSceSigninDialog-12.20.rea`.
@@ -66,7 +66,7 @@ Measured sizes from the supplied files. Analyze in this order, saving and reload
 12. `more/Sce.Vsh.Np.SessionService.dll.sprx` — 70,972 bytes — complete; [analysis](2026-12-06-rea-session-service-analysis.md), snapshot `rea-snapshots/more-SessionService-12.20.rea`.
 13. `libSceNpGameIntent.sprx` — 71,136 bytes — next.
 14. `libSceInvitationDialog.sprx` — 71,752 bytes — complete; [analysis](2026-12-06-rea-invitation-dialog-analysis.md), snapshot `rea-snapshots/libSceInvitationDialog-12.20.rea`.
-15. `libSceVoiceQoS.sprx` — 74,648 bytes.
+15. `libSceVoiceQoS.sprx` — 74,648 bytes — complete; [analysis](2026-12-06-rea-voice-qos-analysis.md), snapshot `rea-snapshots/libSceVoiceQoS-12.20.rea`.
 16. `libSceNpPartner001.sprx` — 85,376 bytes.
 17. `libSceNpPartnerSubscription.sprx` — 85,772 bytes.
 18. `libSceLoginMgrServer.sprx` — 86,864 bytes.
