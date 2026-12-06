@@ -17,7 +17,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 
 | # | Artifact | Current status | Planned local snapshot |
 |---:|---|---|---|
-| 1 | `SceShellCore.elf` | Active REA request: complete string inventory pending. SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af`. Existing snapshot checkpoint has zero evidence and is incomplete. | `rea-snapshots/SceShellCore-12.20.rea` |
+| 1 | `SceShellCore.elf` | Complete string inventory request ended without a returned result; a targeted literal search for `Discord` is now active. SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af`. Existing snapshot checkpoint has zero evidence and is incomplete. | `rea-snapshots/SceShellCore-12.20.rea` |
 | 2 | `[12.20]Sce.Vsh.DiscordAccessor.dll.sprx` | Prior analysis exists in `docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md`; snapshot was not saved. Reopen after ShellCore to capture a reusable snapshot. | `rea-snapshots/root-DiscordAccessor-12.20.rea` |
 | 3 | `libSceInvitationDialog.sprx` | Pending | `rea-snapshots/libSceInvitationDialog-12.20.rea` |
 | 4 | `libSceLoginMgrServer.sprx` | Pending | `rea-snapshots/libSceLoginMgrServer-12.20.rea` |
