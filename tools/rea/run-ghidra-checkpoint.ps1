@@ -3,8 +3,10 @@ param(
     [string]$BinaryPath = 'D:\ghildra\projects\SceDiscord.rep\other\12.20\SceShellCore.elf',
     [string]$GhidraSupport = 'D:\ghildra\ghidra_12.1.3_PUBLIC\support',
     [string]$Workspace,
-    [ValidateRange(1,64)][int]$MaxCpu = 8,
+    [ValidateRange(1,64)][int]$MaxCpu = 4,
     [switch]$Deep,
+    [switch]$SkipFastTriage,
+    [switch]$FastOnly,
     [switch]$Worker,
     [switch]$Status
 )
@@ -18,6 +20,7 @@ $analyzeHeadless = Join-Path $GhidraSupport 'analyzeHeadless.bat'
 $scriptPath = Join-Path $scriptDirectory 'ExportReaCheckpoint.java'
 if (-not (Test-Path -LiteralPath $analyzeHeadless)) { throw "Ghidra headless launcher not found: $analyzeHeadless" }
 if (-not (Test-Path -LiteralPath $scriptPath)) { throw "Ghidra export script not found: $scriptPath" }
+if ($FastOnly -and $SkipFastTriage) { throw '-FastOnly cannot be combined with -SkipFastTriage.' }
 $stream = [IO.File]::OpenRead($BinaryPath)
 $shaProvider = [Security.Cryptography.SHA256]::Create()
 try { $hash = [BitConverter]::ToString($shaProvider.ComputeHash($stream)).Replace('-', '').ToLowerInvariant() } finally { $stream.Dispose(); $shaProvider.Dispose() }
@@ -50,20 +53,40 @@ if (-not $Worker) {
     New-Item -ItemType Directory -Force -Path $logDir,$projectDir,$root | Out-Null
     if (Test-Path -LiteralPath $completeMarker) {
         $prior = Get-Content -Raw -LiteralPath $completeMarker | ConvertFrom-Json
-        if ($prior.state -in @('complete','complete-with-failures')) {
+        if (-not $FastOnly -and $prior.state -in @('complete','complete-with-failures')) {
             [pscustomobject]@{ status='already-complete'; progress=$prior; sha256=$hash; output=$root } | ConvertTo-Json -Depth 5
             exit 0
         }
-        if ($prior.state -eq 'inventory-complete' -and -not $Deep) {
+        if (-not $FastOnly -and $prior.state -eq 'inventory-complete' -and -not $Deep) {
             [pscustomobject]@{ status='already-inventory-complete'; progress=$prior; sha256=$hash; output=$root } | ConvertTo-Json -Depth 5
             exit 0
         }
         $existingPidPath = Join-Path $root 'worker.pid'
         $existingPid = if (Test-Path -LiteralPath $existingPidPath) { [int](Get-Content -Raw -LiteralPath $existingPidPath) } else { 0 }
-        if ($existingPid -gt 0 -and (Get-Process -Id $existingPid -ErrorAction SilentlyContinue)) {
+        if (-not $FastOnly -and $existingPid -gt 0 -and (Get-Process -Id $existingPid -ErrorAction SilentlyContinue)) {
             [pscustomobject]@{ status='already-running'; pid=$existingPid; progress=$prior; sha256=$hash; output=$root } | ConvertTo-Json -Depth 5
             exit 0
         }
+    }
+    $triageDirectory = Join-Path $root 'fast-triage'
+    $triageSummary = Join-Path $triageDirectory 'summary.json'
+    if (-not $SkipFastTriage -and -not (Test-Path -LiteralPath $triageSummary)) {
+        $triageScript = Join-Path $scriptDirectory 'fast_binary_triage.py'
+        $python = Get-Command python.exe -ErrorAction SilentlyContinue
+        if (-not $python) { $python = Get-Command python -ErrorAction SilentlyContinue }
+        if (-not $python) { throw 'Python 3 is required for the fast triage stage; install Python or pass -SkipFastTriage.' }
+        New-Item -ItemType Directory -Force -Path $triageDirectory | Out-Null
+        $triageWatch = [Diagnostics.Stopwatch]::StartNew()
+        & $python.Source $triageScript $BinaryPath --out $triageDirectory *> (Join-Path $triageDirectory 'triage.log')
+        $triageExit = $LASTEXITCODE
+        $triageWatch.Stop()
+        if ($triageExit -ne 0 -or -not (Test-Path -LiteralPath $triageSummary)) { throw "Fast triage failed (exit=$triageExit); see $(Join-Path $triageDirectory 'triage.log')" }
+        Set-Content -LiteralPath (Join-Path $triageDirectory 'elapsed-seconds.txt') -Value ([Math]::Round($triageWatch.Elapsed.TotalSeconds,3)) -NoNewline
+    }
+    if ($FastOnly) {
+        $summary = if (Test-Path -LiteralPath $triageSummary) { Get-Content -LiteralPath $triageSummary -Raw | ConvertFrom-Json } else { $null }
+        [pscustomobject]@{ status='fast-triage-complete'; sha256=$hash; input=$BinaryPath; triage=$triageSummary; summary=$summary } | ConvertTo-Json -Depth 6
+        exit 0
     }
     $state = if (Test-Path -LiteralPath $completeMarker) { (Get-Content -Raw -LiteralPath $completeMarker | ConvertFrom-Json).state } else { 'queued' }
     Set-Content -LiteralPath $completeMarker -Value (@{ state='launching'; previous_state=$state; input_sha256=$hash; input=$BinaryPath; started=(Get-Date).ToString('o') } | ConvertTo-Json) -NoNewline
@@ -75,7 +98,12 @@ if (-not $Worker) {
     New-Item -ItemType Directory -Force -Path $root | Out-Null
     Set-Content -LiteralPath (Join-Path $root 'worker.pid') -Value $proc.Id -NoNewline
     Set-Content -LiteralPath $completeMarker -Value (@{ state='launched'; previous_state=$state; input_sha256=$hash; input=$BinaryPath; started=(Get-Date).ToString('o'); worker_pid=$proc.Id } | ConvertTo-Json) -NoNewline
-    [pscustomobject]@{ pid = $proc.Id; input = $BinaryPath; sha256 = $hash; log = $log; launcherErrorLog = $workerErr; output = $root; project = (Join-Path $projectDir $projectName) } | ConvertTo-Json
+    $triageResultPath = $null
+    $triageElapsed = $null
+    if (Test-Path -LiteralPath $triageSummary) { $triageResultPath = $triageSummary }
+    $triageElapsedPath = Join-Path $triageDirectory 'elapsed-seconds.txt'
+    if (Test-Path -LiteralPath $triageElapsedPath) { $triageElapsed = Get-Content -Raw $triageElapsedPath }
+    [pscustomobject]@{ pid = $proc.Id; input = $BinaryPath; sha256 = $hash; log = $log; launcherErrorLog = $workerErr; output = $root; project = (Join-Path $projectDir $projectName); fastTriage=$triageResultPath; fastTriageSeconds=$triageElapsed } | ConvertTo-Json
     exit 0
 }
 
