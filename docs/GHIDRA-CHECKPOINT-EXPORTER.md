@@ -4,12 +4,12 @@
 
 This is an opt-in Ghidra script, so it works with a normal Ghidra installation and does not require a compiled, version-specific extension.
 
-1. Open Ghidra and choose **Window → Script Manager**.
-2. In Script Manager, open **Manage Script Directories** and add this folder:
-   `F:\tools\PS5ToNet\tools\rea`
-3. Refresh the script list and search for **ExportReaCheckpoint** (category `REA`).
-4. Open the binary in CodeBrowser and let its normal analysis finish. Select the script and click **Run**.
-5. Choose the exact input file (for its SHA-256 identity), an output directory, inventory or deep export, worker count, and `auto`, `parallel`, or `serial` strategy.
+1. Copy `F:\tools\PS5ToNet\tools\rea\ExportReaCheckpoint.java` into `%USERPROFILE%\ghidra_scripts` (for this Windows account, `C:\Users\Sympathy\ghidra_scripts`). Create `ghidra_scripts` if it does not exist. This avoids the Bundle Manager entirely.
+2. Open Ghidra and choose **Window → Script Manager**. Click **Refresh Script Paths** (the green circular-arrow icon), then search for **ExportReaCheckpoint** (category `REA`).
+3. Open the binary in CodeBrowser and let its normal analysis finish. Select the script and click **Run**.
+4. Choose the exact input file (for its SHA-256 identity), an output directory, inventory or deep export, worker count, and `auto`, `parallel`, or `serial` strategy.
+
+Alternatively, Script Manager's **Script Directories / Bundle Manager** action can register `F:\tools\PS5ToNet\tools\rea` as a script search directory. In Ghidra 12.x this directory-management window may be labeled **Bundle Manager**; it is separate from installing a compiled extension bundle. If it only offers bundle installation in your build, use the `%USERPROFILE%\ghidra_scripts` copy method above.
 
 The output directory is a durable checkpoint. The exporter writes the input hash, strings, string references, function inventory, and progress state. Deep mode additionally writes call references and one pseudocode file per function. Running it again against the same output directory resumes missing per-function files; a hash mismatch is rejected.
 
