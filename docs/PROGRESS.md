@@ -2,6 +2,14 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — Resumable ShellCore analysis launched
+- Added a persistent Ghidra headless project and resumable exporter. SHA-verified ShellCore is running as hidden worker PID `84236`; current log shows initial import/auto-analysis. No string or function results are available yet.
+- Outputs and project are local under ignored `F:\\tools\\PS5ToNet\\rea-work\\`; progress and status command are documented in `docs/REA-LARGE-BINARY-WORKFLOW.md`.
+- REA's earlier ShellCore checkpoint is 2,002 bytes with zero Evidence. It is not reusable analysis. The Ghidra project plus atomic per-function files are a separate durable workflow; an REA `.rea` snapshot remains a follow-up after REA can complete.
+- Added `AGENTS.md` handoff rules, a Ghidra post-script, background PowerShell launcher, workflow documentation, and local-artifact `.gitignore` entries. No firmware or generated pseudocode is uploaded.
+- Safety: offline static analysis only. No console, process memory, network, or account data touched. Runtime probe implementation remains pending; P1 hook integrity still precedes trusting probes.
+- Next: let import finish, check `-Status` and log, then capture strings/procedure inventory and resume per-function exports. Update roadmap/progress with evidence and failures before continuing the size-ranked files.
+
 ## 2026-12-06 — ShareServerPostWrapper REA checkpoint
 - Opened the next size-ranked target (87,072 bytes; SHA-256 `09bca23a00e1c1d9d1402f1f462601228862f3c7bad4180711ef745899577b79`). Its first Ghidra inventory did not return before client cancellation; no strings or functions were analyzed.
 - REA status then showed no cleanup pending or provider activity. Closed the target and saved a 2,002-byte empty checkpoint with zero Evidence; this snapshot does not contain reusable analysis.
