@@ -35,3 +35,8 @@ Before every task, read `ROADMAP.md` and `docs/WORKFLOW.md`. Treat them as the p
 2. Update `ROADMAP.md` status and `docs/PROGRESS.md` with outcome, evidence, remaining work, and next step.
 3. If a durable design choice was made, add a short record under `docs/decisions/` using `docs/decisions/README.md`.
 4. Report changed files, checks actually run, checks not run, risks, and the next roadmap item. Leave a clean, reviewable branch/PR.
+
+
+## Large-binary REA handoff
+
+For very large native binaries, read `docs/REA-LARGE-BINARY-WORKFLOW.md`. Use the persistent Ghidra project and atomic per-function exporter instead of retrying a timed-out ephemeral REA import unchanged. Store project/snapshot/generated output only under ignored local `rea-work/` or `rea-snapshots/`. Record SHA, tool/profile, provider coverage, Evidence IDs, and exact next step in the roadmap/progress/research note. An empty snapshot is not a completed analysis. Use REA on smaller files directly and save/reload a non-empty snapshot. Keep all runtime probes passive and bounded by default; no sensitive values or content in logs.
