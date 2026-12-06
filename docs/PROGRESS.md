@@ -2,6 +2,15 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — GameIntent analysis and snapshot
+- Task: Continue the smallest-first REA queue with `libSceNpGameIntent.sprx` (71,136 bytes).
+- Status: Complete static pass: 79 defined strings, 187 procedures and all 92 non-external, non-thunk procedures decompiled (5 batches; 92 succeeded, 0 failed). Reviewed two service contexts, request wrappers, callback lifecycle and bounded map/list behavior. Details and limits: docs/notes/2026-12-06-rea-game-intent-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `4bb040a701afb7d2b09afb52419a8ca0701ebbb3e19776aeafff510587f20ff4`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Finding: Static xrefs and pseudocode show distinct `SceNpGameIntent` and `SceNpSessionService` IPC client contexts, callback registration under `SceNpGameIntentIpcCallback`, and local request IDs in the `0x30000` range. Generated procedure labels are opaque. The command meanings, transport, endpoint, authentication and wire protocol remain unknown; these local IDs are not evidence of remote opcodes.
+- Exports: unsupported because the ELF has no section headers and dynamic-segment symbol enumeration is unavailable.
+- Snapshot: `rea-snapshots/libSceNpGameIntent-12.20.rea`, 1,908,137 bytes, 53 Evidence records. Reopened against the same SHA, verified 79 strings/187 procedures, then closed.
+- Next: `libSceInvitationDialog.sprx` (71,752 bytes), string-first.
+
 ## 2026-12-06 — SessionService analysis and snapshot
 - Task: Continue the smallest-first REA queue with `more/Sce.Vsh.Np.SessionService.dll.sprx` (70,972 bytes).
 - Status: Complete static pass: 123 defined strings, 41 procedures and successful decompilation of all 38 non-external procedures. Reviewed session/player/party identifiers, API-like join/invitation names, data labels, xrefs and the one small opaque field-copy helper. Details and limits: docs/notes/2026-12-06-rea-session-service-analysis.md.
