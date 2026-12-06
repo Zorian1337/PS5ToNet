@@ -19,7 +19,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 |---:|---|---|---|
 | 1 | `SceShellCore.elf` | Deferred until the size-ranked smaller artifacts are analyzed. The targeted literal `Discord` search hit the 3,600-second REA client deadline with no Evidence. After a status check (open=true, cleanup_pending=false), the empty session was closed to switch to the user's smallest-first queue. Raise `mcp_servers.rea.tool_timeout_sec` above 3,600 before resuming; do not repeat the unchanged query. SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af`. Existing snapshot checkpoint has zero evidence and is incomplete. | `rea-snapshots/SceShellCore-12.20.rea` |
 | 2 | `[12.20]Sce.Vsh.DiscordAccessor.dll.sprx` | Prior analysis exists in `docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md`; snapshot was not saved. Reopen and save/verify the snapshot at its size-ranked position. | `rea-snapshots/root-DiscordAccessor-12.20.rea` |
-| 3 | `libSceInvitationDialog.sprx` | Pending | `rea-snapshots/libSceInvitationDialog-12.20.rea` |
+| 3 | `libSceInvitationDialog.sprx` | Complete: 84 strings, 152 procedures (33 non-external/non-thunk functions decompiled); reviewed singleton lifecycle, structure validation, request dispatch and result copying. [Analysis](2026-12-06-rea-invitation-dialog-analysis.md). | `rea-snapshots/libSceInvitationDialog-12.20.rea` |
 | 4 | `libSceLoginMgrServer.sprx` | Pending | `rea-snapshots/libSceLoginMgrServer-12.20.rea` |
 | 5 | `libSceNpFriendListDialog.sprx` | Complete: 63 strings, 110 procedures, focused init/context paths reviewed; snapshot saved (19 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-friend-list-dialog-analysis.md). | `rea-snapshots/libSceNpFriendListDialog-12.20.rea` |
 | 6 | `libSceNpGameIntent.sprx` | Complete: 79 strings, 187 procedures; all 92 non-external, non-thunk functions decompiled. Reviewed GameIntent/SessionService client setup, local IPC request wrappers, callback lifecycle and bounded map/list helpers. [Analysis](2026-12-06-rea-game-intent-analysis.md). | `rea-snapshots/libSceNpGameIntent-12.20.rea` |
@@ -50,7 +50,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 
 ## Size-ordered execution plan
 
-Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog, NotificationClient, ServiceChecker2, FriendListDialog, ServiceChecker, NpParty, VoiceMsgWrapper, SessionService and GameIntent are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
+Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog, NotificationClient, ServiceChecker2, FriendListDialog, ServiceChecker, NpParty, VoiceMsgWrapper, SessionService, GameIntent and InvitationDialog are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
 
 1. `more/libSceNetworkProfiler.sprx` — 67,232 bytes — complete; [analysis](2026-12-06-rea-network-profiler-analysis.md), snapshot `rea-snapshots/more-libSceNetworkProfiler-12.20.rea`.
 2. `libSceSigninDialog.sprx` — 68,736 bytes — complete; [analysis](2026-12-06-rea-signin-dialog-analysis.md), snapshot `rea-snapshots/libSceSigninDialog-12.20.rea`.
@@ -65,7 +65,7 @@ Measured sizes from the supplied files. Analyze in this order, saving and reload
 11. `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` — 70,640 bytes — complete; [analysis](2026-12-06-rea-voice-message-wrapper-analysis.md), snapshot `rea-snapshots/more-VoiceMsg-12.20.rea`.
 12. `more/Sce.Vsh.Np.SessionService.dll.sprx` — 70,972 bytes — complete; [analysis](2026-12-06-rea-session-service-analysis.md), snapshot `rea-snapshots/more-SessionService-12.20.rea`.
 13. `libSceNpGameIntent.sprx` — 71,136 bytes — next.
-14. `libSceInvitationDialog.sprx` — 71,752 bytes.
+14. `libSceInvitationDialog.sprx` — 71,752 bytes — complete; [analysis](2026-12-06-rea-invitation-dialog-analysis.md), snapshot `rea-snapshots/libSceInvitationDialog-12.20.rea`.
 15. `libSceVoiceQoS.sprx` — 74,648 bytes.
 16. `libSceNpPartner001.sprx` — 85,376 bytes.
 17. `libSceNpPartnerSubscription.sprx` — 85,772 bytes.
