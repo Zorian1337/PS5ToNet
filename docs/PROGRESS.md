@@ -2,6 +2,14 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — NotificationClient analysis and snapshot
+- Task: Continue the smallest-first REA queue with `more/libSceNotificationClient.sprx` (69,500 bytes).
+- Status: Complete static pass: 65 defined strings, 20 procedures, named notification API xrefs to data slots, two focused helper/stub dossiers, binary overview and export coverage check. Details/limits: docs/notes/2026-12-06-rea-notification-client-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `c3db2fe4106f5900ca63ac7266273466f1150b5307fc91ff17b2af75a449aa1f`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Finding: strings expose send/send-by-ID and PS-button persistent-banner show/hide names plus a P/Invoke-registration log phrase. Their signatures/table consumers remain unknown; exports unsupported and no notification body should be logged.
+- Snapshot: `rea-snapshots/more-libSceNotificationClient-12.20.rea`, 198,176 bytes, 26 Evidence records, 3 primitive entries and 1 workflow; reopened against same SHA, then closed cleanly. Snapshot remains local.
+- Next: `more/Sce.Vsh.Np.ServiceChecker2.dll.sprx` (70,188 bytes), string-first.
+
 ## 2026-12-06 — SocialScreenDialog analysis and snapshot
 - Task: Continue the smallest-first REA queue with `libSceSocialScreenDialog.sprx` (69,500 bytes).
 - Status: Complete static pass: 48 defined strings, 99 procedures, named string xrefs to object/context setup routines, and focused function dossiers. Details/limits: docs/notes/2026-12-06-rea-social-screen-dialog-analysis.md.
