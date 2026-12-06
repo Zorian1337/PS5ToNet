@@ -2,6 +2,15 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — Partner001 analysis and snapshot
+- Task: Continue the smallest-first REA queue with `libSceNpPartner001.sprx` (85,376 bytes).
+- Status: Complete static pass: 50 defined strings, 62 procedures, 21/21 local non-external/non-thunk functions decompiled. Reviewed facade initialization/refcount lifecycle and the local request, polling, completion and cleanup methods. Details and limits: docs/notes/2026-12-06-rea-partner001-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `4ef2ee2babf909af72b01b25640cac030bbea5bb8fb8c0171c2f6cafa480c6a2`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Finding: `SceNpPartner001UtilIpcFacade` opens local service `SceNpPartner001`; client dispatch uses IDs `0x20000`–`0x20005`, including a poll loop and cleanup. SDK method names, payload meanings, wait units, network route and remote contract remain unknown. Dependency labels for HTTP/network/SSL do not prove direct networking.
+- Exports: unsupported because the ELF has no section headers and dynamic-segment symbol enumeration is unavailable.
+- Snapshot: `rea-snapshots/libSceNpPartner001-12.20.rea`, 110,203 bytes, 9 Evidence records; reopened against same SHA and verified 50 strings/62 procedures, then closed.
+- Next: `libSceNpPartnerSubscription.sprx` (85,772 bytes), string-first.
+
 ## 2026-12-06 — VoiceQoS analysis and snapshot
 - Task: Continue the smallest-first REA queue with `libSceVoiceQoS.sprx` (74,648 bytes).
 - Status: Complete static pass: 66 defined strings, 126 procedures, and 34/34 local non-external/non-thunk procedures decompiled. Reviewed mode-dependent initialization, slot/resource management, selected getters/setters, numeric value mapping, stale-value handling and teardown. Details and limitations: docs/notes/2026-12-06-rea-voice-qos-analysis.md.
