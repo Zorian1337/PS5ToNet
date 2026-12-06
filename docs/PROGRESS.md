@@ -2,6 +2,14 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — SocialScreen IPC static analysis and snapshot
+- Task: Continue the smallest-first REA queue with `libSceSocialScreen.sprx` (68,848 bytes).
+- Status: Complete static pass: 44 defined strings, 96 procedures, focused xrefs and three function dossiers around singleton/context setup and Social Screen IPC client initialization. Findings and limits: docs/notes/2026-12-06-rea-social-screen-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `028e51a68d9ee180d57279b0ddfe084cae882b5fd240365b92adcdde0c6a6894`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Snapshot: `rea-snapshots/libSceSocialScreen-12.20.rea` (967,662 bytes, 27 Evidence records, 4 primitive entries, 1 workflow) saved and reopened against the same hash; then closed cleanly. Snapshot remains local, not committed.
+- Finding: initialization constructs a Social Screen IPC client/service context, invokes an unnamed interface operation, and cleans up failures. No IPC schema or remote/custom-server contract was recovered; ELF export enumeration is unsupported because section headers are absent.
+- Next: analyze `more/Sce.Vsh.CloudClient.dll.sprx` (69,492 bytes) string-first. ShellCore remains last and its empty timed-out session is closed pending a longer client deadline.
+
 ## 2026-12-06 — SigninDialog static analysis and snapshot
 - Task: Continue the smallest-first REA queue with `libSceSigninDialog.sprx` (68,736 bytes).
 - Status: Complete static pass: 47 provider strings, 84 procedures, focused xrefs and request-path dossiers for the context/response routine, request lifecycle, dispatch adapter, and wrapper. Findings and limitations: docs/notes/2026-12-06-rea-signin-dialog-analysis.md.
@@ -12,19 +20,18 @@ Newest entries first. See docs/WORKFLOW.md for the required format.
 - Next: proceed to the next size-ranked file, `libSceSocialScreen.sprx` (68,848 bytes), string-first. Keep ShellCore last until client timeout is raised.
 
 ## 2026-12-06 — ShellCore search status update
-- The original full `list_strings(detail=summary)` request completed from the client without a result; REA’s evidence bundle still reports zero records. Ghidra session status reports the ShellCore ELF remains open and cleanup_pending=false.
-- A narrower literal `search_strings("Discord")` request is now active against the same ShellCore target. Do not infer any result until it returns. No duplicate full inventory was launched.
-- Snapshot remains a metadata-only checkpoint. Keep the work queue and ShellCore note marked pending until actual Evidence is returned and the saved snapshot is verified.
-- Next: Wait on the targeted query, then decide follow-up from returned evidence or document the provider/client timeout and recovery requirement.
+- Both the full inventory and targeted `Discord` string query ended at the 3,600-second REA client deadline without retained Evidence. The session reported no cleanup pending and was closed before switching to the smaller-first queue.
+- The saved ShellCore snapshot is a metadata-only checkpoint with zero Evidence records; it is not a completed analysis.
+- Resume ShellCore last, after increasing `mcp_servers.rea.tool_timeout_sec` above 3,600 seconds with delivery headroom. Do not repeat the unchanged query before adjusting the client deadline.
 
 
 ## 2026-12-06 — REA batch queue and workspace cross-check
 - Task: Preserve the full user-supplied 12.20 artifact list and the remaining snapshot/reanalysis work while the ShellCore string inventory is still active.
-- Status: Added docs/notes/2026-12-06-rea-artifact-work-queue.md with all 30 inputs, unique local snapshot names, completed-but-unsnapshotted artifacts, pending items, analysis order, and evidence rules. ShellCore remains the only active REA target; the second string-inventory request is still pending and the evidence bundle currently has zero completed records. The existing ShellCore snapshot is only a metadata checkpoint.
+- Status: Added docs/notes/2026-12-06-rea-artifact-work-queue.md with all 30 inputs, unique local snapshot names, analysis order, and evidence rules. The ShellCore query ended without Evidence and its session was closed; processing continues smallest-first through the queue. NetworkProfiler, SigninDialog and SocialScreen now have reload-verified snapshots. The ShellCore snapshot remains a metadata checkpoint.
 - Read-only source cross-check: The attached local checkout reports commit 33741bd ("Initial commit: PS5 offline party payload with voice probe scaffold") and its source/ROADMAP differ from GitHub main's current probe and task tracking. No code was changed or treated as current GitHub implementation. Reconcile the checkout before any source edits.
 - Snapshot reminder: The prior DiscordAccessor, Party Daemon eboot, and libdiscord analyses have reports but no saved REA snapshots; the queue schedules those artifacts for reopening and snapshot verification after ShellCore.
 - Evidence: REA session status reports Ghidra 12.1.3, ShellCore open, cleanup_pending=false; get_evidence_bundle(detail=summary) returned zero retained records at this checkpoint. No SDK build or console validation was run.
-- Next: Keep waiting on the existing ShellCore inventory; after it returns, preserve evidence, complete targeted function tracing, overwrite and reload the non-empty snapshot, then advance through the queued artifacts.
+- Next: Continue from the next size-ranked artifact. Resume ShellCore after the smaller artifacts and after increasing the client timeout.
   
 
 ## 2026-12-06 — ShellCore REA analysis checkpoint
