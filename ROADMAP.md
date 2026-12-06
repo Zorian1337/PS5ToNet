@@ -87,3 +87,7 @@ Prefer offline static analysis and passive, bounded runtime observation. Do not 
 
 The previously reported ShellCore worker was stopped at the user's direction and has no full inventory. The small-file pipeline is now repaired and verified: party_cave.elf import/analyze/save 21–23 seconds, saved-project inventory 23.9 seconds, deep decompile 21.7 seconds, 4/4 functions and zero failures. See the benchmark record in docs/PROGRESS.md and the workflow. Do not claim large-file throughput improvement yet; next validate on a medium binary, then tune scheduling/parallel decompilation based on measured memory and elapsed time.
 
+## 2026-12-06 — stock speed comparison
+
+Controlled tiny-file comparison (Ghidra 12.1.3, max CPU 4, identical 18,744-byte ELF): stock headless import/analysis 19.24 s; modified cold import + inventory 23.32 s (repeat 23.60 s); resumed deep export 23.59 s for 4/4 functions and zero failures. Modified import is ~21% slower because it includes extra inventory work; full useful output is ~46.9 s. This does not demonstrate a speedup. The verified improvements are checkpoint reuse and automatic strings/xrefs/pseudocode output. Large-file speed needs a separate benchmark. Mixed-encoding log parsing was fixed and the automatic import marker was verified in a clean workspace.
+
