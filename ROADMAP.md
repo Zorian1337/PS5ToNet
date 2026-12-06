@@ -91,3 +91,10 @@ Prefer counters, status, timing, and known-field reads at existing hooks. Do not
 - Native flow research: docs/notes/2026-12-05-custom-service-architecture.md
 - Progress/handoffs: docs/PROGRESS.md
 - Reference commit: https://github.com/geodox/ps5-discord-ng/tree/0981f25f8b79bdde48e590f76a3e6ecae1afdbd1
+
+
+## Latest REA worker status (2026-12-06)
+
+- ShellCore SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af` remains under worker PID `84236`; the custom per-project lock is held.
+- The status check reports the Ghidra project file still at 0 bytes, the progress marker `launched`, and no exported inventory. Treat this strictly as an import-stage running job with no analysis evidence yet. Do not launch a duplicate worker. Check log timestamp, lock and project growth before resume.
+- The local runner now reports lock/log metadata and blocks duplicate launch for an active PID; its GitHub copy is pending publication via a separate focused commit.
