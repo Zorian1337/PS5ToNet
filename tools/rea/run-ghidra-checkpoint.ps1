@@ -112,7 +112,8 @@ try {
     $env:LOCALAPPDATA = $oldLocalAppData
 }
 "[$(Get-Date -Format o)] EXIT code=$exitCode" | Add-Content -LiteralPath $log
-if (($logText = Get-Content -LiteralPath $log -Raw) -match 'REPORT: Import succeeded') { Set-Content -LiteralPath $importMarker -Value $hash -NoNewline }
+$logText = (Get-Content -LiteralPath $log -Raw) -replace [char]0, ''
+if ($logText -match 'REPORT: Import succeeded') { Set-Content -LiteralPath $importMarker -Value $hash -NoNewline }
 $progressAfterRun = if (Test-Path -LiteralPath $completeMarker) { Get-Content -Raw -LiteralPath $completeMarker | ConvertFrom-Json } else { $null }
 if ($progressAfterRun -and $progressAfterRun.state -in @('launching','launched','inventory-exporting','decompiling')) {
     Set-Content -LiteralPath $completeMarker -Value (@{ state='failed'; input_sha256=$hash; input=$BinaryPath; exit_code=$exitCode; reason='Ghidra exited before writing an exporter checkpoint; inspect the log and resume.'; updated=(Get-Date).ToString('o') } | ConvertTo-Json) -NoNewline
