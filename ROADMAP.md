@@ -1,105 +1,89 @@
 # PS5ToNet roadmap
 
-## Long-range goal
-Build our own online service for PS5 by integrating with the existing Sony/Discord Game Base surfaces and, over time, expanding beyond voice/chat toward the user's broader PSN-like online-service goal. The first vertical slice is still the existing PS5 Discord/Game Base panel backed by our service. A separate homebrew messaging UI is out of scope. Do not claim feature support until the native UI demonstrably consumes custom-service state.
+## Goal
 
-## Required onboarding and tracking
-Every agent reads this roadmap, AGENTS.md, and docs/WORKFLOW.md before starting. Update this roadmap whenever priorities, ownership, evidence, or status change; log meaningful handoffs in docs/PROGRESS.md and longer research in docs/notes/. Use isolated worktrees/branches for concurrent implementation. If isolation is unavailable, keep parallel work read-only and have one integrator apply changes sequentially.
+Use the existing Sony PS5 shell, Game Base, party and messaging surfaces with a user-owned custom service in place of the corresponding Sony/PSN backends. Start with the current Discord/Game Base party path and prove one service operation end-to-end; expand toward a broader PSN-like service only when each native boundary and contract is supported by evidence. A separate homebrew messaging UI is out of scope.
 
-## Current source evidence
-- **Large-file pipeline active:** `SceShellCore.elf` (SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af`) is running in a persistent Ghidra 12.1.3 headless project. Current worker PID 84236 on the analysis host. Current state is initial import/auto-analysis; no ShellCore string/function results are available yet. Local status command: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\tools\\rea\\run-ghidra-checkpoint.ps1 -Status`; log `rea-work/logs/SceShellCore.elf-ce3ce15a6db2.log`. The prior `.rea` checkpoint has zero Evidence and is not analysis. Workflow: `docs/REA-LARGE-BINARY-WORKFLOW.md`.
-- Current REA handoff: LoginMgrServer is complete and reload-verified; the next size-ranked target, `more/Sce.Vsh.ShareServerPostWrapper.dll.sprx` (87,072 bytes; SHA-256 `09bca23a00e1c1d9d1402f1f462601228862f3c7bad4180711ef745899577b79`), was opened but its first inventory did not return before cancellation. It is not analyzed. An empty 2,002-byte snapshot has zero Evidence; see docs/notes/2026-12-06-rea-share-server-post-wrapper-checkpoint.md for exact resume instructions.
-- Eighteenth size-ranked artifact analyzed: `libSceLoginMgrServer.sprx` (86,864 bytes; SHA-256 `d52f7254eb89242febd54291a50b4589475feaafd2797bbd3886e7736578dc41`). Its 134-string/197-procedure inventory was fully decompiled (177 files; 20 externals; zero failures). Static paths cover dialog/request completion, user lifecycle/mapping, reserved Online IDs, store-device state, SharePlay, HMD and safety flags; no server endpoint or wire contract recovered. Snapshot saved/reloaded (93 Evidence records). Details: docs/notes/2026-12-06-rea-login-manager-server-analysis.md.
-- Existing Party Daemon/Shell UI hooks are Discord-oriented. A join callback sets one flag and starts the UDP client; no leave/invite/message UI-response path is established yet.
-- User-supplied 12.20 artifacts show three layers: DiscordAccessor UI/API methods; SceDiscordDaemon Connect, voice-chat JSON parsing and participant events; libdiscord gateway/RTC and PlayStation voice/audio. Detailed static findings: docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md.
-- Party Daemon Connect consumes a structured voice-chat info object with channel/user/version/nonce fields and has connection/resource state checks. Participant changes are dispatched as daemon events. libdiscord resume builds token/session/sequence fields; RTC heartbeat lapse triggers cleanup; PS voice recording has explicit initialization paths. These are static decompiler observations, not validated service contracts or stable hook offsets.
-- DiscordAccessor contains managed method names for token, availability, gateway, messages, voice, and send-text APIs, but native static xrefs did not map the named methods to code. Managed metadata/runtime mapping remains open.
-- ShellCore research on the supplied 12.20 ELF remains incomplete. SHA-256: `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af`. The full inventory returned no result and the targeted `Discord` search hit the 3,600-second REA client deadline without Evidence. After verifying `cleanup_pending=false`, the empty session was closed to honor the user's newer smallest-first instruction. Its metadata-only snapshot remains incomplete; resume only after raising the REA client timeout. Checkpoint: docs/notes/2026-12-06-rea-shellcore-analysis.md.
-- Seventeenth size-ranked artifact analyzed: `libSceNpPartnerSubscription.sprx` (85,772 bytes; SHA-256 `7cd20722ca394198e5c5d7e359bf3451b22a28d5a313428befc29ce8099f1063`). Its 57-string/71-procedure inventory and 27/27 local decompilations show a refcounted `SceNpPartnerSubsUtilIpcFacade`, local `SceNpPartnerSubs` service and command `0x20000`–`0x20005` poll/cleanup lifecycle. `UBISOFT_PLUS` is passed as a request string; remote meaning remains unknown. Snapshot saved/reloaded (11 Evidence records). Details: docs/notes/2026-12-06-rea-partner-subscription-analysis.md.
-- Sixteenth size-ranked artifact analyzed: `libSceNpPartner001.sprx` (85,376 bytes; SHA-256 `4ef2ee2babf909af72b01b25640cac030bbea5bb8fb8c0171c2f6cafa480c6a2`). Its 50-string/62-procedure inventory and 21/21 local decompilations show a refcounted `SceNpPartner001UtilIpcFacade`, named local service context, and command submit/poll/completion/cleanup sequence `0x20000`–`0x20005`. No remote endpoint or wire contract recovered. Snapshot saved/reloaded (9 Evidence records). Details: docs/notes/2026-12-06-rea-partner001-analysis.md.
-- Fifteenth size-ranked artifact analyzed: `libSceVoiceQoS.sprx` (74,648 bytes; SHA-256 `d9d78dc06438d0299e39a75f428fc9f2075e7e705a4826fd149bb099ddb615f9`). Its 66-string/126-procedure inventory and 34/34 local decompilations show mode-dependent QoS state, slot/resource lifecycles, bounded numeric value mappings and stale-measurement cleanup. Numeric units and network semantics remain unknown; no endpoint or wire format found. Snapshot saved/reloaded (8 Evidence records). Details: docs/notes/2026-12-06-rea-voice-qos-analysis.md.
-- Fourteenth size-ranked artifact analyzed: `libSceInvitationDialog.sprx` (71,752 bytes; SHA-256 `2e064bc36d2bed5bd249429a933fe3cc15f31a597b4f63d3b834d6c633bab7e0`). Its 84-string/152-procedure map includes module utility/name strings, a synchronized singleton lifecycle, structured input validation, paired request dispatch paths and result-copy helpers; 33/33 local non-thunk procedures decompiled. Export inspection unsupported due missing ELF section headers. Snapshot saved/reloaded (15 Evidence records). Details: docs/notes/2026-12-06-rea-invitation-dialog-analysis.md.
-- Thirteenth size-ranked artifact analyzed: `libSceNpGameIntent.sprx` (71,136 bytes; SHA-256 `4bb040a701afb7d2b09afb52419a8ca0701ebbb3e19776aeafff510587f20ff4`). Its 79-string/187-procedure inventory includes GameIntent and SessionService IPC contexts, callback lifecycle and generated request wrappers; 92/92 non-external, non-thunk procedures decompiled. Local IPC command IDs `0x30000`–`0x3000a` observed; meanings/remote contract unknown. Snapshot saved/reloaded (53 Evidence records). Details: docs/notes/2026-12-06-rea-game-intent-analysis.md.
-- Twelfth size-ranked artifact analyzed: `more/Sce.Vsh.Np.SessionService.dll.sprx` (70,972 bytes; SHA-256 `45ece73e145c2c80f3df2ccf5a4a28c344157791d11a11f0c690d6c18a18c9ad`). Its 123-string/41-procedure map includes player/party session, join-request, invitation and JSON metadata vocabulary; 38 non-external procedures decompiled, mostly opaque indirect-call wrappers. Native string xrefs did not resolve named APIs, and the ELF wrapper could not be parsed as PE/CLI managed metadata. No endpoint or wire contract recovered. Snapshot saved and reload-verified. Details: docs/notes/2026-12-06-rea-session-service-analysis.md.
-- Eleventh size-ranked artifact analyzed: `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` (70,640 bytes; SHA-256 `1cac094ce104fd79292b2b227fc2635c11f110025079d6a28ba3b4eb25866fcf`). Its 161-string/37-procedure inventory names voice-message record/play/stop, microphone-audio lifecycle, callback, task type/state, and error surfaces; 34 non-external native procedures decompile to loader scaffolding and opaque indirect-call wrappers. Named strings have no native xrefs, ELF exports are unsupported, and managed parsing rejects the ELF wrapper. No payload or remote contract was recovered. Snapshot saved/reloaded with 27 Evidence records. Details: docs/notes/2026-12-06-rea-voice-message-wrapper-analysis.md.
-- Tenth size-ranked artifact analyzed: `libSceNpParty.sprx` (70,588 bytes; SHA-256 `6b27815269b964de64553c9ab76b3edc56154b8c8de53e581ed75c4b90929c48`). The 73-string/117-procedure map identifies `ScePartyIpcService`, 25 numbered local IPC commands, a 25-code event dispatcher, cached records, and callback registration. Numeric operations remain unnamed; no endpoint or wire protocol was recovered. Snapshot saved/reloaded with 61 Evidence records. Details: docs/notes/2026-12-06-rea-np-party-analysis.md.
-- Ninth size-ranked artifact analyzed: `more/Sce.Vsh.Np.ServiceChecker.dll.sprx` (70,428 bytes; SHA-256 `74de178eb0ea980024bffb28d8d6843da3b9495614686582bbf6aff0b2eec509`). Its 93-string/33-procedure map contains managed-looking service availability/request APIs and 25 opaque indirect-call stubs; no native xrefs, endpoint, or response contract were recovered. ELF exports are unsupported and managed PE/CLI parsing rejects the ELF wrapper. Snapshot saved/reloaded with 45 Evidence records. Details: docs/notes/2026-12-06-rea-service-checker-analysis.md.
-- Eighth size-ranked artifact analyzed: `libSceNpFriendListDialog.sprx` (70,316 bytes; SHA-256 `d41393f1ac28238bc43f7c1cf9204850819e5178c3272c67bd780d7dbf1793b0`). Its 63-string/110-procedure map and named module-string xrefs lead to constructor-like object initialization and global/context setup; request schema and backend contract remain unknown, and ELF export enumeration is unsupported. Snapshot saved/reloaded with 19 Evidence records. Details: docs/notes/2026-12-06-rea-friend-list-dialog-analysis.md.
-- Seventh size-ranked artifact analyzed: `more/Sce.Vsh.Np.ServiceChecker2.dll.sprx` (70,188 bytes; SHA-256 `d450cb28e205c5a6febc651e13ded6c34096ecd75e24932edda4683eb7a17a02`). Its 102 strings name service-availability/request lifecycle APIs, flag/type members and third-party service labels; managed method bodies are unavailable because the outer artifact is ELF, and native xrefs/exports do not resolve the contract. Snapshot saved/reloaded with 25 Evidence records. Details: docs/notes/2026-12-06-rea-service-checker2-analysis.md.
-- Sixth size-ranked artifact analyzed: `more/libSceNotificationClient.sprx` (69,500 bytes; SHA-256 `c3db2fe4106f5900ca63ac7266273466f1150b5307fc91ff17b2af75a449aa1f`). The 65-string/20-procedure map includes notification send/send-by-ID and persistent-banner show/hide names; xrefs point at data slots, while signatures/table consumers remain unresolved. ELF exports unsupported. Snapshot saved/reloaded with 26 Evidence records. Details: docs/notes/2026-12-06-rea-notification-client-analysis.md.
-- Fifth size-ranked artifact analyzed: `libSceSocialScreenDialog.sprx` (69,500 bytes; SHA-256 `accf56b3a011dae5e45e273c0d6e66a64120cbc3c2ad963cb14bacdc6e9aaeeb`). The 48-string/99-procedure static map and named string xrefs identify a Social Screen dialog client/object initialization boundary. IPC/request semantics and network contract remain unknown; exports unsupported. Snapshot saved/reloaded with 18 Evidence records. Details: docs/notes/2026-12-06-rea-social-screen-dialog-analysis.md.
-- Fourth size-ranked supporting artifact analyzed: `more/Sce.Vsh.CloudClient.dll.sprx` (69,492 bytes; SHA-256 `673c9a50ca2065c48c17a2e4e7f96cdaf3fe69f22b8ef736abdfd09e8919814b`). Its 120 strings identify a CloudClient/game-streaming vocabulary (requests, stream readiness, session/title/launch metadata and queue/status); managed-member parsing is unsupported for the ELF container, sampled method-name xrefs are empty, and native export enumeration is unsupported. Snapshot saved/reloaded with 23 Evidence records. These strings do not establish an API or server contract. Details: docs/notes/2026-12-06-rea-cloud-client-analysis.md.
-- Third size-ranked supporting artifact analyzed: `libSceSocialScreen.sprx` (68,848 bytes; SHA-256 `028e51a68d9ee180d57279b0ddfe084cae882b5fd240365b92adcdde0c6a6894`). Its 44-string/96-procedure static map identifies a singleton/context helper and Social Screen IPC client initialization via an unnamed interface operation; no IPC schema, server endpoint, or custom-service contract was recovered. Snapshot saved/reloaded with 27 Evidence records. Details: docs/notes/2026-12-06-rea-social-screen-analysis.md.
-- Second size-ranked supporting artifact analyzed: `libSceSigninDialog.sprx` (68,736 bytes; SHA-256 `bc163ee1c542b55ece2695e0cfbcae635d84256a216cd76f5144056deb0f2d43`). Static strings/xrefs and focused functions map a sign-in request lifecycle through a Login Manager Server context and unresolved interface dispatch. It does not establish a custom endpoint or party/messaging contract. Snapshot saved/reloaded with 23 Evidence records. Details: docs/notes/2026-12-06-rea-signin-dialog-analysis.md.
-- First size-ranked supporting artifact analyzed: `more/libSceNetworkProfiler.sprx` (67,232 bytes; SHA-256 `7866e1321aa957f8422e10f0e20220e321b28522792989a34037746b2b610ec9`). Ghidra 12.1.3 retained 16 defined strings and 7 procedures; available functions are loader initialization/finalization scaffolding, trivial helpers, and unresolved thunks. ELF exports were unsupported because the artifact has no section headers. No endpoint or Game Base behavior was identified. Snapshot verified with 17 Evidence records. Details: docs/notes/2026-12-06-rea-network-profiler-analysis.md. The full size order is in docs/notes/2026-12-06-rea-artifact-work-queue.md.\n- UdpClient is a prototype: it marks connected before acknowledgement, sends Syn/Ready/Join without response-driven transitions, handles only Ping/Voice inbound, parses IPv4 literals only, and uses deterministic peer identity.
-- Exact panel actions, custom-service routing, response semantics, firmware behavior, and the user-owned server contract remain unknown. The long-term PSN-like scope is exploratory and staged from the existing Game Base UI.
+## Required handoff
 
-## REA analysis workflow
+Agents read `AGENTS.md`, this roadmap and `docs/REA-LARGE-BINARY-WORKFLOW.md` before analysis or probing. Check `git status` and existing reports first. Keep snapshots, projects and bulky generated output local under ignored `rea-snapshots/` and `rea-work/`. Commit evidence-led, redacted findings and update `docs/PROGRESS.md` after meaningful work. A zero-Evidence snapshot is not an analysis result.
 
-- Persistent Ghidra extraction is now the default across native executable sizes. The repo has a per-binary resumable exporter, a bounded multi-project batch scheduler, and a compact string/xref/call summary tool. Initial ShellCore Ghidra import is active on the local analysis host (worker PID `84236`; SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af`). It is still in import/auto-analysis; no inventory results yet. Setup and status commands: `docs/AI-ANALYSIS-SETUP.md` and `docs/REA-LARGE-BINARY-WORKFLOW.md`. Existing zero-Evidence `.rea` snapshot is not treated as analysis.
+## Current implementation
 
-## Probe status
-**P0 — Passive baseline instrumentation: implemented in source, unbuilt/unverified.** Existing cave counters for Party Daemon and Shell UI are polled and logged when changed. UDP transport logs sanitized packet metadata and aggregate outcomes, never payloads/audio/tokens. Details: docs/notes/2026-12-06-probe-and-logging-plan.md.
+- Payload build and cave generation are defined by `CMakeLists.txt` and `cmake/gen_caves.py`.
+- `src/party_unlock.cpp` locates Party Daemon/Shell UI, injects caves and installs firmware-offset detours. It currently supports nominal 13.20/13.60 offsets and falls back to 13.20 for other versions; this must fail closed before trusting any runtime results.
+- Party and Shell UI cave sources expose current join and availability/token hook paths. `PartyUnlock` polls a join flag and aggregate counters.
+- `src/udp_client.*` and `src/udpvoice_proto.*` implement a custom UDP voice protocol; `src/ps5_audio.*` provides capture/playback.
+- Current code is a prototype. Build success, supported firmware, hook integrity, controlled-console telemetry and native UI/server compatibility are not established by this roadmap.
 
-**Static probe review — complete, not runtime validated.** Party/Shell next probes: docs/notes/2026-12-06-party-shell-probe-review.md. Binary research: docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md. These add source-level candidate boundaries; no new runtime probes were implemented or run.
+## Research and tool workflow
 
-## Current active task
-**P1 — Harden and validate hook installation before trusting telemetry. Status: pending implementation/build/controlled-console validation. Owner: integrator.** Fail closed for unknown firmware, verify module/prologue assumptions, check memory operation results per hook, and expose bounded install status. Then build and validate existing counters on a controlled console before adding runtime probe points.
+- Default for every native executable, regardless of size: persistent Ghidra project plus atomic per-function export using `tools/rea/run-ghidra-checkpoint.ps1`. For collections, use `tools/rea/run-ghidra-batch.ps1` with bounded concurrency and isolated per-binary projects. This extracts strings, procedures, resolved string xrefs, call edges, and per-function pseudocode to local disk without sending the full corpus into an AI prompt.
+- Create focused summaries with `tools/rea/summarize-checkpoint.ps1`; review only relevant excerpts, then use REA for exact xrefs/function dossiers, Evidence export and a reload-verified `.rea` snapshot. Persistent Ghidra project/export state is not an REA `.rea` snapshot.
+- Parallel strategy: use Ghidra's built-in analyzer thread pool where supported, then separate headless projects to analyze different files concurrently. Do not run two workers against one project. Limit ShellCore to one heavy worker when memory is constrained.
+- Speed path: first persist inventory, then explicitly opt in to exhaustive call-edge scan/decompilation with `-Deep`. The Ghidra runner exposes `-MaxCpu`; the batch runner bounds both workers and per-worker CPUs. `tools/rea/fast_elf_triage.py` accelerates ELF64 triage; Ghidra remains the cross-vendor native workflow. `docs/CHAT-MODE-REA.md` documents REA MCP use from a chat session.
+- For all files, preserve input hashes, provider/version, coverage and unknowns. Never treat an empty snapshot as complete.
 
-## Probe and research sequence
-### P1 — Validate current probes and hook integrity
-Compile the current passive telemetry. Before enabling target hooks, harden the existing installer with exact firmware matching, module/prologue checks, checked memory-operation returns, and per-hook status. Confirm counters are read from only known cave offsets and logging does not contain credentials or user content.
-Done when build and controlled-console logs show expected counters; unsupported/mismatched targets fail closed and the log is reviewed for redaction.
+Setup and AI/token-efficient handoff: `docs/AI-ANALYSIS-SETUP.md`.
+- Current target: `SceShellCore.elf`, SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af`. Fast ELF triage completed in ~4 seconds and is documented in `docs/notes/2026-12-06-sceshellcore-fast-triage.md`; REA opened the same SHA, but the first Ghidra inventory call was cancelled after several minutes and no completed REA snapshot exists. Local Ghidra worker remains active; status and no-duplicate guidance are in `docs/PROGRESS.md`.
+- Static work ranks and prior findings are tracked in `docs/notes/2026-12-06-rea-artifact-work-queue.md` when available, and the durable REA reports in `docs/notes/`.
 
-### P2 — Add decision and lifecycle observability to known paths
-After P1 validation, add passive bounded counters for known-hook null arguments, join-state guard outcomes, original user-context success/fallback, availability trampoline null/non-null result, Shell UI keep-alive/autostart outcomes, and party-flag transitions. Treat the one-bit party flag as lossy current state. Correlate with sequence numbers/coarse monotonic time only after agreeing on an event contract. Rotate/cap logs before extended capture.
-Done when controlled logs reconstruct hook outcomes and event ordering without exposing account data or UI content.
+## Milestones
 
-### P3 — Map native actions and service boundaries
-Map panel availability, opening, party connect/join/leave, invites, messages, voice state/media, reconnect, and errors to callbacks and expected UI state. Use the 12.20 static report to prioritize Connect/parser, participant-event dispatch, user mapping, gateway resume/heartbeat, RTC control, and voice-device lifecycle. Reconstruct DiscordAccessor managed methods and compare exact firmware/module identities. Incorporate ShellCore once its string inventory returns; prioritize UI event → DiscordAccessor/Party Daemon IPC → result/callback path. Static-map every candidate before adding hooks; do not use decompiler/string addresses as hook offsets.
-Done when each action has source evidence, firmware/confidence, response requirements, and unknowns listed.
+### P0 — Resumable static analysis
 
-### P4 — Custom service contract and one native vertical slice
-Choose the smallest mapped action; define server request/response and state semantics; use an isolated console/account and controlled endpoint. Prove the existing panel sends/receives custom-service state with redacted captures.
-Done when the same action is repeatable and UI-visible without relying on the production Discord backend.
+Use the persistent Ghidra workflow on ShellCore. First obtain the full string and procedure inventory, then let per-function decompilation checkpoint in the background. Review relevant Shell UI, Party Daemon, DiscordAccessor, message and session paths. Record hashes, tool versions, coverage, xrefs, functions, limitations and exact next steps. Reopen the Ghidra project and resume incomplete output without importing the ELF again.
 
-### P5 — Expand toward the user's PSN-like service goal
-Add supported Game Base features in dependency order (session/presence, party membership/invites, messaging, voice), then evaluate other Sony online surfaces one at a time. Each feature needs its own route/protocol map, data model, security/privacy plan, firmware evidence, and controlled integration test. Do not treat global server replacement as a single switch.
-Done when each added feature has an independently documented compatibility and validation record.
+Done when inventory and function output are complete or failures are enumerated, REA follow-up findings are documented, and a non-empty REA snapshot is saved/reload-verified when REA can complete its analysis.
 
-## Parallel agent lanes and file ownership
-- **A: Probe/action-map research** — docs/notes and roadmap; read-only discovery.
-- **B: Hook integrity/firmware matrix** — src/party_unlock.cpp/.hpp only; do not change cave struct layouts.
-- **C: Party/Shell cave event contract** — caves/party_cave.c, caves/shellui_cave.c, generated cave symbols/layouts; only after interface coordination with C++ writer.
-- **D: Packet codec/validation** — src/udpvoice_proto.cpp/.hpp and host vectors after protocol contract freezes.
-- **E: UDP/audio lifecycle telemetry** — src/udp_client.* and src/ps5_audio.* after shared event contract.
-- **Integrator:** src/main.cpp, shared interfaces, roadmap/progress integration; owns conflict resolution.
-- **Server audit:** locate/pin the user-owned UDPVoice source; compare against mapped UI operations before schema changes.
+### P1 — Make probe results trustworthy
 
-Read-only lanes can run concurrently. Implementation agents use isolated branches/worktrees and non-overlapping files. Cave context structs and their C++ memory writers are one coordinated ownership unit. Shared packet/event headers change only through the integrator after review.
+Before runtime use, harden installer firmware allowlisting, module identity, expected-byte/prologue checks, every memory-operation result, and per-hook installation status. Unknown firmware and mismatched code must fail closed. Build and review on a controlled setup before interpreting counters.
 
-## Probe safety and evidence
-Prefer counters, status, timing, and known-field reads at existing hooks. Do not dump process memory or log credentials, bearer tokens, cookies, message bodies, account/participant identifiers, or audio. No speculative hooks or temporary memory writes in the baseline. Any future reversible field experiment requires exact layout/firmware evidence, an isolated controlled setup, a narrowly scoped original-value snapshot, guaranteed restoration and verification, and documented reboot recovery before execution.
+Done when an unsupported or mismatched target installs no hooks and controlled logs distinguish each install/read failure from success.
 
-## Links
-- REA artifact queue and snapshot manifest: docs/notes/2026-12-06-rea-artifact-work-queue.md
-- Probe plan: docs/notes/2026-12-06-probe-and-logging-plan.md
-- Party/Shell probe review: docs/notes/2026-12-06-party-shell-probe-review.md
-- 12.20 binary analysis: docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md
-- Network Profiler analysis: docs/notes/2026-12-06-rea-network-profiler-analysis.md\n- ShellCore analysis checkpoint: docs/notes/2026-12-06-rea-shellcore-analysis.md
-- Custom integration brainstorm: docs/notes/2026-12-05-next-changes-brainstorm.md
-- Native flow research: docs/notes/2026-12-05-custom-service-architecture.md
-- Progress/handoffs: docs/PROGRESS.md
-- Reference commit: https://github.com/geodox/ps5-discord-ng/tree/0981f25f8b79bdde48e590f76a3e6ecae1afdbd1
+### P2 — Passive Party Daemon and Shell UI lifecycle evidence
 
+Add bounded counters for known hook invocation, argument validity categories, branch outcomes, original trampoline result categories, Shell UI availability/keep-alive outcomes, join flag transitions and audio/transport lifecycle. Add sequence/time correlation only with a defined event record. Do not log credentials, tokens, cookies, account/participant IDs, messages, audio, or raw memory.
 
-## Latest REA worker status (2026-12-06)
+Done when controlled logs can explain UI action → hook outcome → daemon state → custom transport result without sensitive content.
 
-- ShellCore SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af` remains under worker PID `84236`; the custom per-project lock is held.
-- The status check reports the Ghidra project file still at 0 bytes, the progress marker `launched`, and no exported inventory. Treat this strictly as an import-stage running job with no analysis evidence yet. Do not launch a duplicate worker. Check log timestamp, lock and project growth before resume.
-- The local runner now reports lock/log metadata and blocks duplicate launch for an active PID; its GitHub copy is pending publication via a separate focused commit.
+### P3 — Map an existing native action end-to-end
 
+Trace one action (party join/leave or message send) from Sony UI through accessor/IPC/daemon callbacks to response handling. Identify the exact custom-service insertion boundary and response/state requirements from static evidence and authorized controlled traces. Keep observed behavior distinct from inference.
 
-## 2026-12-06 throughput benchmark handoff
+Done when a request/response contract is documented from evidence and the selected native UI surface demonstrably consumes custom-service state.
 
-The user stopped the long ShellCore job; no full ShellCore inventory was produced. A fast ELF-only triage of the 34 MB ShellCore took about 4 seconds and is documented locally. A requested Ghidra timing run on `build/caves/party_cave.elf` (18,744 bytes; SHA-256 `111351bdcf077d3861cfceadc150659a9e8d182070760f8cacf7bcc3850e9bb6`) successfully imported/analyzed/saved in about 23 seconds. Inventory and pseudocode timings remain unverified because the Java post-script failed to load/compile. Failures identified and documented in `docs/PROGRESS.md`: relative path handling; stale project detection; script annotation placement; worker PowerShell profile/hash runtime compatibility; missing `TaskMonitor` import. Runner is being revised to gate `-process` on a successful import marker. Do not report the pipeline as complete until progress JSON and output files confirm it. Keep `rea-work/` local/ignored; do not upload the incomplete cache or imply it is a valid snapshot.
+### P4 — Custom service vertical slice and expansion
+
+Implement only the mapped operation against the user-owned service, validate in an isolated controlled environment, and expand to additional party/messaging/session surfaces. Evaluate broader PSN-like functions independently; a global backend switch is not assumed.
+
+Done per operation when compatibility, service contract, privacy/security boundaries, firmware scope and repeatable UI-visible validation are documented.
+
+## Parallel ownership
+
+Use separate worktrees/branches and non-overlapping files. Coordinate shared cave layouts and C++ writers as one ownership unit. Keep REA artifact research read-only and have one integrator update the roadmap/progress. Detailed current candidate lanes and owners belong in the research queue/probe review, not duplicated here.
+
+## Safety and evidence limits
+
+Prefer offline static analysis and passive, bounded runtime observation. Do not dump process memory. No speculative memory writes. Any future reversible experiment requires exact structure and firmware evidence, an isolated controlled setup, narrow captured original value, guaranteed restoration/readback, and explicit authorization. Strings and pseudocode do not establish server routes, authentication, wire formats, runtime reachability or service authorization.
+
+## Starting points
+
+- Large binary/resume setup: `docs/REA-LARGE-BINARY-WORKFLOW.md`
+- Current progress and next actions: `docs/PROGRESS.md`
+- Snapshot and artifact queue: `rea-snapshots/` (local, ignored); prior analysis notes: `docs/notes/`
+- Existing probe implementation: `src/party_unlock.cpp`, `caves/party_cave.c`, `caves/shellui_cave.c`
+
+## 2026-12-06 — Ghidra throughput test and recovery notes
+
+- User authorized a speed test and later asked that the failures be documented before further fixes. The long ShellCore job was stopped on user instruction; no full Ghidra or REA inventory was produced for it. The 34 MB ShellCore fast ELF triage did finish separately in about 4 seconds and is documented at `docs/notes/2026-12-06-sceshellcore-fast-triage.md`.
+- Benchmark target: `build/caves/party_cave.elf` (18,744 bytes; SHA-256 `111351bdcf077d3861cfceadc150659a9e8d182070760f8cacf7bcc3850e9bb6`). Ghidra 12.1.3 successfully imported/analyzed and saved it in about 23 seconds. This is import timing only; inventory/decompile timings are not yet available.
+- Failures found: relative project path gave invalid Ghidra profile; `.gpr` presence and then a non-empty `.rep/idata` check incorrectly implied the program existed; retries then selected `-process` on an empty/stale project. A Java header annotation was inserted among imports, preventing script loading. The profile-isolated worker also lacked standard PowerShell cmdlet discovery and used a SHA API unavailable in its runtime; hashing is now .NET stream based. `TaskMonitor` import was missing in the exporter parallel callback. Each root cause is being addressed in `tools/rea/run-ghidra-checkpoint.ps1` and `tools/rea/ExportReaCheckpoint.java`.
+- Persistent import marker now gates `-process`; only write it after Ghidra logs a successful import. A remaining issue is to confirm the marker after import and ensure the post-script compiles, then measure inventory and deep passes. Do not claim complete checkpoint/decompile results until `progress.json` says `inventory-complete`/`complete` and outputs exist.
+- Generated project/log/export data stays under ignored `rea-work/`; do not commit it. The benchmark is generic ELF workflow, not PS5-specific.
+
+## 2026-12-06 — benchmark complete
+
+The previously reported ShellCore worker was stopped at the user's direction and has no full inventory. The small-file pipeline is now repaired and verified: party_cave.elf import/analyze/save 21–23 seconds, saved-project inventory 23.9 seconds, deep decompile 21.7 seconds, 4/4 functions and zero failures. See the benchmark record in docs/PROGRESS.md and the workflow. Do not claim large-file throughput improvement yet; next validate on a medium binary, then tune scheduling/parallel decompilation based on measured memory and elapsed time.
+
