@@ -21,8 +21,8 @@ $baseName = [IO.Path]::GetFileName($BinaryPath)
 $safeName = [regex]::Replace($baseName, '[^A-Za-z0-9_.-]', '_')
 $root = Join-Path $Workspace (Join-Path 'rea-work' (Join-Path ($safeName + '-' + $hash.Substring(0, 12)) 'export'))
 $projectDir = Join-Path $Workspace (Join-Path 'rea-work' 'ghidra-projects')
-$ghidraProfile = Join-Path $Workspace (Join-Path 'rea-work' 'ghidra-user-profile')
 $projectName = $safeName + '-' + $hash.Substring(0, 12)
+$ghidraProfile = Join-Path $Workspace (Join-Path 'rea-work' (Join-Path 'ghidra-user-profiles' $projectName))
 $logDir = Join-Path $Workspace (Join-Path 'rea-work' 'logs')
 $log = Join-Path $logDir ($projectName + '.log')
 $projectFile = Join-Path $projectDir ($projectName + '.gpr')
@@ -39,9 +39,21 @@ if ($Status) {
 }
 
 if (-not $Worker) {
+    if (Test-Path -LiteralPath $completeMarker) {
+        $prior = Get-Content -Raw -LiteralPath $completeMarker | ConvertFrom-Json
+        if ($prior.state -in @('complete','complete-with-failures')) {
+            [pscustomobject]@{ status='already-complete'; progress=$prior; sha256=$hash; output=$root } | ConvertTo-Json -Depth 5
+            exit 0
+        }
+    }
     New-Item -ItemType Directory -Force -Path $logDir,$projectDir,$root | Out-Null
     if (-not (Test-Path -LiteralPath $completeMarker)) {
         Set-Content -LiteralPath $completeMarker -Value (@{ state='launched'; input_sha256=$hash; input=$BinaryPath; started=(Get-Date).ToString('o') } | ConvertTo-Json) -NoNewline
+    } else {
+        $prior = Get-Content -Raw -LiteralPath $completeMarker | ConvertFrom-Json
+        if ($prior.state -eq 'launched') {
+            Set-Content -LiteralPath $completeMarker -Value (@{ state='launched'; input_sha256=$hash; input=$BinaryPath; started=(Get-Date).ToString('o') } | ConvertTo-Json) -NoNewline
+        }
     }
     $workerArguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$($MyInvocation.MyCommand.Path)`"",'-Worker','-BinaryPath',"`"$BinaryPath`"",'-GhidraSupport',"`"$GhidraSupport`"",'-Workspace',"`"$Workspace`"")
     $workerOut = Join-Path $logDir ($projectName + '.launcher.stdout.log')
