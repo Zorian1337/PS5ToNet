@@ -28,19 +28,19 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 | 9 | `libSceNpParty.sprx` | Pending | `rea-snapshots/libSceNpParty-12.20.rea` |
 | 10 | `libSceSigninDialog.sprx` | Complete: 47 strings, 84 procedures, targeted sign-in request-path functions reviewed; snapshot saved (23 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-signin-dialog-analysis.md). | `rea-snapshots/libSceSigninDialog-12.20.rea` |
 | 11 | `libSceSocialScreen.sprx` | Complete: 44 strings, 96 procedures, Social Screen IPC initialization path traced; snapshot saved (27 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-social-screen-analysis.md). | `rea-snapshots/libSceSocialScreen-12.20.rea` |
-| 12 | `libSceSocialScreenDialog.sprx` | Pending | `rea-snapshots/libSceSocialScreenDialog-12.20.rea` |
+| 12 | `libSceSocialScreenDialog.sprx` | Complete: 48 strings, 99 procedures, focused context/object setup reviewed; snapshot saved (18 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-social-screen-dialog-analysis.md). | `rea-snapshots/libSceSocialScreenDialog-12.20.rea` |
 | 13 | `libSceVoiceChat.sprx` | Pending | `rea-snapshots/libSceVoiceChat-12.20.rea` |
 | 14 | `libSceVoiceQoS.sprx` | Pending | `rea-snapshots/libSceVoiceQoS-12.20.rea` |
 | 15 | `app/eboot.bin` | Prior analysis exists in `docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md`; snapshot was not saved. Reopen and save/verify the snapshot at its size-ranked position. | `rea-snapshots/app-eboot-12.20.rea` |
 | 16 | `app/libdiscord.sprx` | Prior analysis exists in `docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md`; snapshot was not saved. Reopen after ShellCore to capture a reusable snapshot. | `rea-snapshots/app-libdiscord-12.20.rea` |
-| 17 | `more/libSceNetworkProfiler.sprx` | Pending | `rea-snapshots/more-libSceNetworkProfiler-12.20.rea` |
-| 18 | `more/libSceNotificationClient.sprx` | Pending | `rea-snapshots/more-libSceNotificationClient-12.20.rea` |
-| 19 | `more/Sce.Vsh.CloudClient.dll.sprx` | Pending | `rea-snapshots/more-CloudClient-12.20.rea` |
+| 17 | `more/libSceNetworkProfiler.sprx` | Complete: 16 strings, 7 procedures, loader/thunk inventory reviewed; snapshot saved (17 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-network-profiler-analysis.md). | `rea-snapshots/more-libSceNetworkProfiler-12.20.rea` |
+| 18 | `more/libSceNotificationClient.sprx` | Complete: 65 strings, 20 procedures, notification API/data-slot xrefs reviewed; snapshot saved (26 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-notification-client-analysis.md). | `rea-snapshots/more-libSceNotificationClient-12.20.rea` |
+| 19 | `more/Sce.Vsh.CloudClient.dll.sprx` | Complete: 120 strings, 18 procedures, focused string/xref review; snapshot saved (23 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-cloud-client-analysis.md). | `rea-snapshots/more-CloudClient-12.20.rea` |
 | 20 | `more/Sce.Vsh.DiscordAccessor.dll.sprx` | Pending; distinct artifact from item 2 despite the same basename. | `rea-snapshots/more-DiscordAccessor-12.20.rea` |
 | 21 | `more/Sce.Vsh.MessagesAccessor.dll.sprx` | Pending | `rea-snapshots/more-MessagesAccessor-12.20.rea` |
 | 22 | `more/Sce.Vsh.Np.RifManager.dll.sprx` | Pending | `rea-snapshots/more-RifManager-12.20.rea` |
-| 23 | `more/Sce.Vsh.Np.ServiceChecker.dll.sprx` | Pending | `rea-snapshots/more-ServiceChecker-12.20.rea` |
-| 24 | `more/Sce.Vsh.Np.ServiceChecker2.dll.sprx` | Pending | `rea-snapshots/more-ServiceChecker2-12.20.rea` |
+| 23 | `more/Sce.Vsh.Np.ServiceChecker.dll.sprx` | Complete: 93 strings, 33 procedures batch-decompiled; availability/request metadata reviewed. [Analysis](2026-12-06-rea-service-checker-analysis.md). | `rea-snapshots/more-ServiceChecker-12.20.rea` |
+| 24 | `more/Sce.Vsh.Np.ServiceChecker2.dll.sprx` | Complete: 102 strings, 26 procedures, service availability/request lifecycle metadata reviewed; snapshot saved (25 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-service-checker2-analysis.md). | `rea-snapshots/more-ServiceChecker2-12.20.rea` |
 | 25 | `more/Sce.Vsh.Np.SessionService.dll.sprx` | Pending | `rea-snapshots/more-SessionService-12.20.rea` |
 | 26 | `more/Sce.Vsh.PsnUtil.dll.sprx` | Pending | `rea-snapshots/more-PsnUtil-12.20.rea` |
 | 27 | `more/Sce.Vsh.ShareServerPostWrapper.dll.sprx` | Pending | `rea-snapshots/more-ShareServerPostWrapper-12.20.rea` |
@@ -50,7 +50,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 
 ## Size-ordered execution plan
 
-Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog, NotificationClient, ServiceChecker2 and FriendListDialog are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
+Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog, NotificationClient, ServiceChecker2, FriendListDialog and ServiceChecker are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
 
 1. `more/libSceNetworkProfiler.sprx` — 67,232 bytes — complete; [analysis](2026-12-06-rea-network-profiler-analysis.md), snapshot `rea-snapshots/more-libSceNetworkProfiler-12.20.rea`.
 2. `libSceSigninDialog.sprx` — 68,736 bytes — complete; [analysis](2026-12-06-rea-signin-dialog-analysis.md), snapshot `rea-snapshots/libSceSigninDialog-12.20.rea`.
@@ -60,7 +60,7 @@ Measured sizes from the supplied files. Analyze in this order, saving and reload
 6. `more/libSceNotificationClient.sprx` — 69,500 bytes — complete; [analysis](2026-12-06-rea-notification-client-analysis.md), snapshot `rea-snapshots/more-libSceNotificationClient-12.20.rea`.
 7. `more/Sce.Vsh.Np.ServiceChecker2.dll.sprx` — 70,188 bytes — complete; [analysis](2026-12-06-rea-service-checker2-analysis.md), snapshot `rea-snapshots/more-ServiceChecker2-12.20.rea`.
 8. `libSceNpFriendListDialog.sprx` — 70,316 bytes — complete; [analysis](2026-12-06-rea-friend-list-dialog-analysis.md), snapshot `rea-snapshots/libSceNpFriendListDialog-12.20.rea`.
-9. `more/Sce.Vsh.Np.ServiceChecker.dll.sprx` — 70,428 bytes.
+9. `more/Sce.Vsh.Np.ServiceChecker.dll.sprx` — 70,428 bytes — complete; [analysis](2026-12-06-rea-service-checker-analysis.md), snapshot `rea-snapshots/more-ServiceChecker-12.20.rea`.
 10. `libSceNpParty.sprx` — 70,588 bytes.
 11. `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` — 70,640 bytes.
 12. `more/Sce.Vsh.Np.SessionService.dll.sprx` — 70,972 bytes.
