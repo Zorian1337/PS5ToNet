@@ -2,6 +2,15 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — InvitationDialog analysis and snapshot
+- Task: Continue the smallest-first REA queue with `libSceInvitationDialog.sprx` (71,752 bytes).
+- Status: Complete static pass: 84 defined strings, 152 procedures, and 33/33 non-external/non-thunk procedures decompiled. Reviewed module/singleton initialization, validators, paired structured request paths, result copying and cleanup. Details and limits: docs/notes/2026-12-06-rea-invitation-dialog-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `2e064bc36d2bed5bd249429a933fe3cc15f31a597b4f63d3b834d6c633bab7e0`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Finding: Static evidence maps `SceCdlgIvmUti` and `SceInvitationDialog` into object initialization, and shows guarded structured-input validation, two request paths, variable-record copies and an indirect completion boundary. Generated labels obscure operation names and fields. No endpoint, remote protocol or wire schema recovered.
+- Exports: unsupported because the ELF has no section headers and dynamic-segment symbol enumeration is unavailable.
+- Snapshot: `rea-snapshots/libSceInvitationDialog-12.20.rea`, 197,191 bytes, 15 Evidence records; reopened against same SHA and verified 84 strings/152 procedures, then closed.
+- Next: `libSceVoiceQoS.sprx` (74,648 bytes), string-first.
+
 ## 2026-12-06 — GameIntent analysis and snapshot
 - Task: Continue the smallest-first REA queue with `libSceNpGameIntent.sprx` (71,136 bytes).
 - Status: Complete static pass: 79 defined strings, 187 procedures and all 92 non-external, non-thunk procedures decompiled (5 batches; 92 succeeded, 0 failed). Reviewed two service contexts, request wrappers, callback lifecycle and bounded map/list behavior. Details and limits: docs/notes/2026-12-06-rea-game-intent-analysis.md.
