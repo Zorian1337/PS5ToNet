@@ -2,6 +2,14 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — Resumable multi-file analysis pipeline and AI handoff
+- Expanded persistent Ghidra analysis to the default for all native artifact sizes. Added a per-artifact SHA-keyed project/exporter, atomic decompilation files, defined-string xrefs, resolved call-edge inventory, a bounded multi-project scheduler, and a focused summary script to reduce prompt/context use.
+- Added `docs/REA-LARGE-BINARY-WORKFLOW.md` and `docs/AI-ANALYSIS-SETUP.md` with workstation setup, Ghidra/JDK requirements, REA/GitHub connection checks, background/resume/status commands, safe parallelism, AI token efficiency, and evidence limits.
+- Ghidra's built-in AutoAnalysisManager thread pool supports parallel tasks for analyzers that use it. Batch concurrency uses isolated projects for different files; no third-party plugin is required and same-project concurrent workers are prohibited.
+- ShellCore SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af` is still processing in initial import/auto-analysis under worker PID `84236`. Current log: `rea-work/logs/SceShellCore.elf-ce3ce15a6db2.log`. No ShellCore inventory results have been produced yet. The prior REA snapshot contains zero Evidence.
+- Safety: all current work is offline static analysis. No console, process memory, network, or account data is touched. Runtime probe code remains unchanged; installer integrity validation remains ahead of runtime probe expansion.
+- Next: monitor the current ShellCore process, then reuse its persistent project and atomically checkpoint outputs. Use Ghidra results to select targeted REA dossiers and save/reload a non-empty `.rea` snapshot if REA can finish its own analysis. Continue the artifact queue and document Party Daemon/Shell UI probe sites.
+
 ## 2026-12-06 — Resumable ShellCore analysis launched
 - Added a persistent Ghidra headless project and resumable exporter. SHA-verified ShellCore is running as hidden worker PID `84236`; current log shows initial import/auto-analysis. No string or function results are available yet.
 - Outputs and project are local under ignored `F:\\tools\\PS5ToNet\\rea-work\\`; progress and status command are documented in `docs/REA-LARGE-BINARY-WORKFLOW.md`.
