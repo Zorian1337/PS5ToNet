@@ -3,12 +3,12 @@
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
 ## 2026-12-06 — ShellCore REA analysis checkpoint
-- Task: String-first REA analysis of the supplied 12.20 SceShellCore.elf, using the prior DiscordAccessor/Party Daemon/libdiscord maps to prioritize cross-references and console probe locations.
-- Status: REA opened the x86-64 ELF and accepted the complete string-inventory request. The request has remained pending for about one hour with no provider error or partial result; no inventory count or ShellCore function findings are available yet.
-- Artifact: SHA-256 ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af. Read-only analysis; no target bytes changed.
-- Checkpoint: docs/notes/2026-12-06-rea-shellcore-analysis.md records scope, identity, prior-file context, persistence limitation, and next steps. ROADMAP.md links the checkpoint and marks ShellCore analysis as pending.
-- Persistence: REA local analysis databases are ephemeral. The workspace is read-only, so no local analysis snapshot was written. Earlier three REA sessions were closed without snapshot_path and cannot be claimed as saved; report that limitation explicitly.
-- Next: Continue waiting on the existing inventory call. If it returns, extract targeted panel/Discord/IPC strings, follow xrefs into relevant functions, append concrete probe candidates, update the checkpoint, roadmap, and progress. If it remains stuck or fails, record the provider/host error and recover with a supported analysis route without repeating an unchanged timed-out request.
+- Task: String-first REA analysis of the supplied 12.20 SceShellCore.elf, using prior DiscordAccessor/Party Daemon/libdiscord maps to prioritize cross-references and console probe locations.
+- Status: REA opened the x86-64 ELF and recorded SHA-256 ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af. Full string inventory remains pending; no inventory count or function findings yet.
+- Snapshot workflow: Escalation was approved to create `F:\\tools\\PS5ToNet\\rea-snapshots\\`. REA saved and reopened `SceShellCore-12.20.rea` (2,002 bytes); the first snapshot has zero Evidence records because inventory had not completed. After the current analysis completes, overwrite it with `close_binary(snapshot_path=..., overwrite=true)`, confirm evidence_records > 0, and reopen with the same snapshot_path.
+- Earlier three REA sessions were closed without snapshots; their analysis states are not recoverable from those sessions and must be rerun to create reusable snapshots.
+- Permission guidance and exact status are in docs/notes/2026-12-06-rea-shellcore-analysis.md. Desktop mode should use Ask for approval or custom workspace-write + on-request; Full access is unnecessary.
+- Next: Continue the active string inventory, then trace targeted UI/Discord/IPC references into functions, add redacted console probe candidates, and replace the metadata-only snapshot with completed evidence.
 
 ## 2026-12-06 — REA review of supplied 12.20 binaries
 - Task: Analyze the user-provided DiscordAccessor, Party Daemon eboot, and libdiscord binaries, starting with strings and following interesting function references.
