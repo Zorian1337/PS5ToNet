@@ -2,6 +2,14 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — SocialScreenDialog analysis and snapshot
+- Task: Continue the smallest-first REA queue with `libSceSocialScreenDialog.sprx` (69,500 bytes).
+- Status: Complete static pass: 48 defined strings, 99 procedures, named string xrefs to object/context setup routines, and focused function dossiers. Details/limits: docs/notes/2026-12-06-rea-social-screen-dialog-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `accf56b3a011dae5e45e273c0d6e66a64120cbc3c2ad963cb14bacdc6e9aaeeb`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Snapshot: `rea-snapshots/libSceSocialScreenDialog-12.20.rea`, 293,106 bytes, 18 Evidence records, 3 primitive entries, 1 workflow entry; reloaded against the same hash, then closed cleanly. Snapshot remains local.
+- Finding: module names and xrefs place it at a Social Screen dialog client/object initialization boundary; exact dialog request/IPC semantics and any network contract remain unknown. ELF export enumeration is unsupported.
+- Next: `more/libSceNotificationClient.sprx` (69,500 bytes), string-first.
+
 ## 2026-12-06 — CloudClient artifact analysis and snapshot
 - Task: Continue the smallest-first REA queue with `more/Sce.Vsh.CloudClient.dll.sprx` (69,492 bytes).
 - Status: Complete static pass: 120 strings and 18 Ghidra procedures; reviewed native entry/helper inventory and queried representative xrefs for method/field metadata strings. Detailed limits and leads: docs/notes/2026-12-06-rea-cloud-client-analysis.md.
