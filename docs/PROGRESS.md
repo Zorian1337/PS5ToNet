@@ -2,6 +2,15 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — VoiceQoS analysis and snapshot
+- Task: Continue the smallest-first REA queue with `libSceVoiceQoS.sprx` (74,648 bytes).
+- Status: Complete static pass: 66 defined strings, 126 procedures, and 34/34 local non-external/non-thunk procedures decompiled. Reviewed mode-dependent initialization, slot/resource management, selected getters/setters, numeric value mapping, stale-value handling and teardown. Details and limitations: docs/notes/2026-12-06-rea-voice-qos-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `d9d78dc06438d0299e39a75f428fc9f2075e7e705a4826fd149bb099ddb615f9`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Finding: Native code maintains mode-specific slot/record state with locks, timing, cleanup, and bounded numeric-value mappings. The values' units and fields' semantics are unresolved. No endpoint, remote framing, authentication or service contract recovered.
+- Exports: unsupported because the ELF has no section headers and dynamic-segment symbol enumeration is unavailable.
+- Snapshot: `rea-snapshots/libSceVoiceQoS-12.20.rea`, 234,583 bytes, 8 Evidence records; reopened against same SHA and verified 66 strings/126 procedures, then closed.
+- Next: `libSceNpPartner001.sprx` (85,376 bytes), string-first.
+
 ## 2026-12-06 — InvitationDialog analysis and snapshot
 - Task: Continue the smallest-first REA queue with `libSceInvitationDialog.sprx` (71,752 bytes).
 - Status: Complete static pass: 84 defined strings, 152 procedures, and 33/33 non-external/non-thunk procedures decompiled. Reviewed module/singleton initialization, validators, paired structured request paths, result copying and cleanup. Details and limits: docs/notes/2026-12-06-rea-invitation-dialog-analysis.md.
