@@ -1,53 +1,45 @@
-# Research: custom backend for Sony Game Base features
+# Research: custom service integration through Discord/Game Base
 
 Date: 2026-12-05
-Status: Preliminary; implementation feasibility is not established.
+Status: Preliminary; custom backend compatibility is not yet demonstrated.
 
-## Required project objective
-Use the existing PS5 Game Base / Party and messaging UI with a custom service backend. The target is to replace or reroute the service used by those native features while retaining their UI. A separate homebrew messaging UI is outside the project goal.
+## Project objective
+Use the existing PS5 Discord/Game Base panel and its native party controls as the UI. Build a custom service integration behind that surface for our own messaging and party servers. Keep this native UI path; do not pivot to a separate homebrew messaging UI. The existing Discord-enabled Game Base path is our starting point and integration target.
 
-## Current source findings
+## Current implementation evidence
 Reviewed PS5ToNet main and cave sources:
-- src/party_unlock.cpp hooks Party Daemon and Shell UI modules using firmware-specific offsets and installs two caves. It supplies a synthetic bearer token label and alters Discord-oriented token/accessor paths.
-- caves/party_cave.c explicitly bypasses the communication-restriction web check, fabricates a user context on failure, returns a placeholder token, and intercepts DiscordDaemonCore::Join. That join hook only raises party_joined and returns success; its comment says it suppresses the Discord WebRTC session so the custom UDPVoice payload owns audio. This is a Discord integration shim, not evidence of PSN-native party backend replacement.
-- caves/shellui_cave.c forces sign-in, availability, account-link, and restriction fields true/clear; it supplies the placeholder token and triggers the Discord accessor state callback. Those writes are firmware-layout assumptions and need evidence per supported firmware.
-- src/main.cpp starts the custom UDP client after party_joined. src/udp_client.cpp accepts IPv4 literals only, uses a deterministic peer ID, and sends Syn/Ready/Join without response-driven transitions. src/udpvoice_proto.hpp defines this project's 78-byte UDPVoice format, not a demonstrated Sony protocol.
-- src/ps5_audio.cpp requests 48 kHz audio I/O, but actual in-game routing and device behavior remain unverified.
+- src/party_unlock.cpp hooks Party Daemon and Shell UI modules using firmware-specific offsets and installs two caves. It supplies placeholder bearer token context and alters Discord-oriented accessor/token paths.
+- caves/party_cave.c bypasses the communication-restriction WebAPI check, fabricates a user context if lookup fails, returns a placeholder token, and intercepts DiscordDaemonCore::Join. That hook marks party_joined and returns success; its comment says it suppresses the Discord WebRTC session so the custom UDPVoice payload owns audio.
+- caves/shellui_cave.c forces availability/account-link/restriction fields and supplies placeholder token state before triggering the Discord accessor callback.
+- src/main.cpp starts the custom UDP client after the intercepted join event. src/udp_client.cpp currently supports IPv4 literals only, generates a deterministic peer ID, and sends Syn/Ready/Join without response-driven transitions.
+- src/udpvoice_proto.hpp defines a project-owned 78-byte UDPVoice format. It does not yet prove that this format carries every operation the native Discord/Game Base flow expects.
+- src/ps5_audio.cpp requests 48 kHz input/output; device and in-game routing behavior remain unverified.
 
-These source comments describe intended behavior, not runtime proof. No build, console test, packet capture, or live endpoint test was run.
+Comments and static source establish intended behavior only. No SDK build, console test, packet capture, or controlled endpoint test was performed.
 
-## Comparison reference
-At review time, ps5-discord-ng main resolved to commit 0981f25f8b79bdde48e590f76a3e6ecae1afdbd1. Its public README describes hooks in Shell UI, Party Daemon, and Discord components to restore the Discord Game Base path. It targets Discord's service and protocol; it does not show a generic interface for substituting the native PSN Party or messaging backend. PS5ToNet's cave comments explicitly say they were adapted from this project. Therefore the current code lineage supports the conclusion that this repository is presently hijacking the Discord sub-flow, not replacing PSN's own party/messaging service.
+## Research interpretation
+The existing path is valuable because it opens the Discord/Game Base UI flow and intercepts the join. The project goal is to extend that integration so native UI actions use our own session, messaging, party signaling, and media service. The main unknown is the boundary: which Discord daemon/accessor operations remain necessary for UI state, and which can be redirected or replaced by PS5ToNet. The native UI hook is the integration point; the custom server must implement the backend contract expected by the adapted client path.
+
+At review time, ps5-discord-ng main resolved to 0981f25f8b79bdde48e590f76a3e6ecae1afdbd1. Its public README describes firmware-specific hooks that activate the Discord Game Base pathway. PS5ToNet cave comments say they were adapted from that project. This provides an implementation comparison for the UI/daemon integration. It does not document a generic backend switch, so the custom-server side must be mapped and built deliberately.
 Reference: https://github.com/geodox/ps5-discord-ng/tree/0981f25f8b79bdde48e590f76a3e6ecae1afdbd1
 
-## Technical decomposition
-1. **Native UI integration:** what Game Base surface is being used, and what callbacks/state make it appear and accept input?
-2. **Service routing:** where are hostname, TLS, identity, credentials/session, and service routes chosen? Can the stock client be configured to use a custom server, or does this require a client-side compatibility layer?
-3. **Backend contract:** what exact operations/data formats are required for sign-in, friend/message lists, party membership/invites, presence, and voice signaling/media?
-4. **Console audio:** can the native Party UI's audio/session path be attached to that backend on each firmware without breaking device routing?
+## Investigation plan
+1. Map each hook and cave callback, structure offsets, firmware, original behavior, current replacement behavior, and remaining Discord daemon interactions.
+2. Enumerate native UI actions needed for the goal: opening the panel, session state, contacts/presence, party list/join/leave/invites, text messages, voice state, and errors.
+3. Trace where each action becomes a Discord API/gateway/WebRTC operation. Determine which operation to intercept and what UI response/state must be returned from our custom service.
+4. Audit the user-owned UDPVoice server source against this operation list. Decide whether to extend it or replace its contract; do not assume the current UDP packet format is sufficient.
+5. Specify server auth/session, identity, endpoint config, LAN operation, text/party signaling, voice codec/transport, error handling, and privacy before implementation.
+6. Test a small native UI action against an isolated custom endpoint, then expand to messages and voice. Keep logs redacted and test away from production Discord/Sony endpoints.
+7. Validate exact hooks and layout assumptions per firmware, including clean reboot recovery and failure behavior.
 
-A UI hook alone does not provide the service contract; a UDPVoice server alone does not make native Game Base speak UDPVoice.
-
-## Research plan
-1. Map each hook/cave data flow, structure fields, module/firmware, original and replacement behavior, source evidence, confidence, and rollback. Separate Discord-specific code from native PSN service code.
-2. Clarify the intended surface precisely: PSN Game Base party/message groups, Discord panel in Game Base, or both. Current hooks are Discord-specific.
-3. Identify documented or user-owned service contracts. Do not infer protocol/auth from symbol names. Record endpoints, request/response schemas, account/session semantics, and evidence.
-4. With an isolated console/account and controlled local endpoint, test one non-destructive native operation after the contract is mapped. Keep credentials/tokens redacted and avoid production-service disruption.
-5. Implement only proven compatibility increments: first messaging or party-state operation, then invites/presence, then voice signaling/media. Record firmware and exact test setup.
-6. Repeat evidence and recovery validation per firmware. Fail closed on unexpected module/prologue/layout.
-
-## Immediate next tasks
-- Compare Party Daemon/Shell UI offsets and callback behavior against the pinned ps5-discord-ng sources, identifying what can be reused conceptually and what is Discord-only.
-- Determine whether the user-owned UDPVoice server source can implement the native service contract or is only a custom voice relay.
-- Build a requirements matrix with native surface, operation, current hook, required backend operation, evidence, firmware, and status.
-- Continue updating ROADMAP.md and PROGRESS.md for each research pass.
+## Next concrete task
+Produce a mapping table with columns: UI action, intercepted hook, downstream Discord operation, data/state needed by UI, custom endpoint operation, firmware evidence, status. Start by comparing the current caves to the pinned ps5-discord-ng party/shell/discord caves and main implementation. Then inspect the server source the user owns to assess protocol fit.
 
 ## Evidence limits
-Public Sony support pages distinguish PlayStation Party from Discord voice but do not specify internal service protocols. No public generic PSN backend-substitution interface was found in this pass; that is an evidence gap, not a proof of impossibility. No SDK build, console test, live Sony interaction, packet capture, or controlled endpoint experiment was performed. Auth/session behavior, route selection, native PSN protocol, and firmware behavior remain unknown.
+No public generic custom-backend switch was identified in this pass; this is an open implementation task, not a reason to change the project's goal. No live Discord/Sony service interaction, endpoint test, packet capture, build, or console validation was performed. Exact API contracts, UI state callbacks, session requirements, server compatibility, and firmware coverage remain unknown.
 
 ## Sources
-- PS5ToNet source: https://github.com/Zorian1337/PS5ToNet
-- ps5-discord-ng pinned review: https://github.com/geodox/ps5-discord-ng/tree/0981f25f8b79bdde48e590f76a3e6ecae1afdbd1
-- Sony Party support: https://www.playstation.com/en-us/support/games/ps5-party-voice-chat/
+- PS5ToNet: https://github.com/Zorian1337/PS5ToNet
+- ps5-discord-ng pinned source: https://github.com/geodox/ps5-discord-ng/tree/0981f25f8b79bdde48e590f76a3e6ecae1afdbd1
+- Sony Game Base/Party: https://www.playstation.com/en-us/support/games/ps5-party-voice-chat/
 - Sony Discord support: https://www.playstation.com/en-us/support/games/discord-voice-chat/
-- PS5 system software license: https://www.playstation.com/en-us/legal/ps5-ssla/
