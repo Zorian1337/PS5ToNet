@@ -40,6 +40,14 @@ private:
     proto::GuidBytes peer_id_{};
     std::string nickname_;
     VoiceCallback voice_cb_;
+    std::atomic<uint64_t> tx_packets_{0};
+    std::atomic<uint64_t> tx_bytes_{0};
+    std::atomic<uint64_t> tx_failures_{0};
+    std::atomic<uint64_t> rx_packets_{0};
+    std::atomic<uint64_t> rx_bytes_{0};
+    std::atomic<uint64_t> rx_short_packets_{0};
+    std::atomic<uint64_t> rx_bad_magic_{0};
+    std::atomic<uint64_t> rx_voice_packets_{0};
 };
 
 } // namespace uv
