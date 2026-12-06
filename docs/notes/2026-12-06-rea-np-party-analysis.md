@@ -76,7 +76,7 @@ All 25 wrapper functions call the same indirect vtable slot `+0x58`, with sequen
 | `0x210011` | `0x900` | No input pointer/count; 4-byte local result |
 | `0x210012` | `0x960` | Output descriptor `0x148`, count `1` |
 | `0x210013` | `0x9d0` | Input descriptor `2`, count `1`; output descriptor `0x28` |
-| `0x210014` | `0xa50` | Input descriptor `4`, count `1); output descriptor `1` |
+| `0x210014` | `0xa50` | Input descriptor `4`, count `1`; output descriptor `1` |
 | `0x210015` | `0xad0` | Input descriptor `0x28`, count `1` |
 | `0x210016` | `0xb40` | Input descriptor `8`, count `2`; local field `0x890` |
 | `0x210017` | `0xbd0` | Input descriptor `2`, count `2`; local field `0x890` |
