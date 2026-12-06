@@ -178,3 +178,11 @@ A new 18.8 KB ELF object run returned and started background Ghidra in 0.654 s, 
 
 Large-file confirmation: on the supplied 34,093,492-byte ShellCore ELF, integrated `-FastOnly` returned in 2.541 seconds (2.155 seconds parser stage), with 2,577 symbols, 43,420 relocations, 243,670 string runs, and 8,010 keyword candidates. It does not perform decompilation; the previously stopped full Ghidra run remains stopped.
 
+## Updated full-analysis comparison and batch throughput
+
+Full per-binary Ghidra speedup is not established. On the 1.45 MB ELF, stock import+analysis at 4 CPUs measured 89.18 s cold and 74.04 s on a warm repeat. Modified import+inventory took 79.24 s, including 0.491 s for fast triage, and exported 3,381 procedures. The modified run is within stock variability and about 7% slower than warm stock. On the 18.7 KB ELF, modified import+inventory (23.32 s) was 21% slower than stock Ghidra import+analysis (19.24 s), while exporting additional tables.
+
+Across two small ELFs, bounded batch `MaxParallel 2` completed both inventories in 65.69 s, versus 75.72 s with `MaxParallel 1` (13.2% more throughput in one run). Both outputs reached inventory-complete. The batch manifest initialization and completion-state handling were fixed during this measurement. Continue using bounded concurrency and measure on the analysis host.
+
+Fast triage is the measured speed improvement to first evidence: 0.245 s for the small ELF, 0.432 s for the 1.45 MB ELF, 0.569 s for a 360 KB PE, and 2.541 s end-to-end for 34 MB ShellCore. It returns format/strings and, for ELF, symbols/relocations, but no call graph or pseudocode. The full Ghidra speed objective remains active; do not describe these triage timings as full-analysis speedups.
+
