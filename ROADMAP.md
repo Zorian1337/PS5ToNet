@@ -97,3 +97,5 @@ Checkpoint persistence alone did not speed Ghidra's analyzer. We added a fast lo
 
 These results prove much faster time to basic strings/format/symbol evidence, not faster disassembly or decompilation. The default path returns the fast report and starts Ghidra in the background. Full analysis still needs separate tuning and large-file benchmarks. Full details and commands are in `docs/REA-LARGE-BINARY-WORKFLOW.md` and `docs/PROGRESS.md`.
 
+Large-file integrated fast path verified on the 34 MB ShellCore: 2.541 s end-to-end, 2.155 s scanner time, 2,577 symbols, 43,420 relocations, 243,670 strings and 8,010 keyword candidates. This confirms rapid first results on a large file; full Ghidra decompilation is separate and remains unverified for ShellCore.
+
