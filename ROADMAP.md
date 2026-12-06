@@ -59,6 +59,7 @@ Read-only lanes can run concurrently. Implementation agents use isolated branche
 Prefer counters, status, timing, and known-field reads at existing hooks. Do not dump process memory or log credentials, bearer tokens, cookies, message bodies, account/participant identifiers, or audio. No speculative hooks or temporary memory writes in the baseline. Any future reversible field experiment requires exact layout/firmware evidence, an isolated controlled setup, a narrowly scoped original-value snapshot, guaranteed restoration and verification, and documented reboot recovery before execution.
 
 ## Links
+- REA artifact queue and snapshot manifest: docs/notes/2026-12-06-rea-artifact-work-queue.md
 - Probe plan: docs/notes/2026-12-06-probe-and-logging-plan.md
 - Party/Shell probe review: docs/notes/2026-12-06-party-shell-probe-review.md
 - 12.20 binary analysis: docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md
