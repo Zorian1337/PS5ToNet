@@ -1,71 +1,45 @@
 # PS5ToNet roadmap
 
 ## Goal and scope
-Deliver messaging and voice parties for PS5 homebrew users through an independent, user-configurable service, prioritizing LAN endpoint 192.168.68.40:4203 and remote zreal.duckdns.org:4203 where compatible. Keep Sony PSN/Game Base optional; full replacement of Sony's global services is not the project goal. The server remains outside this repository's scope.
+Use PS5's existing Game Base / Party and messaging UI with a custom server backend. The goal is to replace or reroute the Sony service used by those native features, preserving their existing console UI. A separate homebrew messaging UI is outside the project goal. Do not claim feasibility until a controlled native-client-to-custom-backend vertical slice is demonstrated.
 
-## How to start
-Every agent must read this roadmap and AGENTS.md, then follow docs/WORKFLOW.md. Record handoffs in docs/PROGRESS.md. Isolate active work by branch/worktree or keep it investigation-only if isolation is unavailable.
+## Required onboarding
+Every agent must read this roadmap and AGENTS.md, then docs/WORKFLOW.md. Record every research/implementation handoff in docs/PROGRESS.md. Isolate concurrent work by branch/worktree; if unavailable, keep work investigation-only and report before editing shared files.
 
-## Current evidence and constraints
-- The project contains PS5 payload code, party/Shell UI caves, firmware hooks, UDP client/protocol, audio paths, and a CMake build requiring PS5 Payload SDK.
-- Source review found IPv4-literal-only endpoint parsing, deterministic peer identity, and handshake packets sent without response-driven validation.
-- Audio routing, firmware offsets, and deployed-server compatibility remain unverified. A prior server snapshot with disabled voice relay is not proof of deployed behavior.
-- Recommended direction: standalone homebrew UX plus an independent service; native Game Base integration is optional and evidence-gated.
-- Never change the external server or represent host-side analysis as PS5 validation.
+## Current evidence and unknowns
+- src/party_unlock.cpp and the cave sources hook Party Daemon and Shell UI at firmware-specific offsets and alter Discord-oriented callbacks/token context. This is an experimental native-UI integration path, not proof of compatibility with Sony PSN Party or messaging services.
+- src/main.cpp starts a custom UDP client after a hook reports a party join. The UDPVoice packet format is project-defined; no evidence yet maps it to Sony's native request/session contract.
+- Current client limitations include IPv4-only address parsing, deterministic peer identity, and handshake sends without response-driven validation.
+- Unknown: target surface (PSN Game Base vs Discord subpanel vs both), native service endpoints/contracts, auth/session model, endpoint selection, message/party schema, voice transport, server compatibility, and firmware coverage.
+- Work is research-first and limited to controlled, user-owned test endpoints/accounts. Preserve evidence, redact tokens, and do not disrupt production Sony services.
 
-## Architecture research
-See docs/notes/2026-12-05-custom-service-architecture.md. Omega demonstrates a self-hostable PS5 homebrew social/party architecture; it is a reference, not a drop-in dependency. Sony global-service replacement is out of initial scope.
+## Research and delivery phases
+### Phase 1 — Native flow map (next; planned)
+Trace party_cave.c, shellui_cave.c, party_unlock.cpp, and relevant module call paths. For every hook record firmware, module, offset, arguments/results, original behavior, replacement behavior, evidence, confidence, and failure recovery. Compare with pinned ps5-discord-ng source and classify Discord-specific vs native PlayStation functionality.
+Done when a callback/data-flow map and per-firmware evidence table are checked in.
 
-## Roadmap
-### Phase 1 — Protocol and lifecycle audit (next)
-Status: Planned; owner unassigned.
-- Compare packet format/handshake with authoritative UDPVoice server source or captured exchange; document field table and evidence.
-- Trace join/leave, events, reconnect, worker ownership, cancellation, socket cleanup, repeated joins.
-- Inventory firmware offsets as verified/inferred/unknown with firmware and evidence.
-- Decide offline modes: LAN-only, self-hosted over internet, or both.
-Done when protocol claims are evidenced and lifecycle/offset tables are checked in.
+### Phase 2 — Protocol and service contract discovery (planned; depends on Phase 1)
+Identify the exact native feature and observable operations. Search authorized public SDK materials and user-owned server source. Determine which requests are configurable/routable and what backend operations/auth/session semantics are required. Do not infer protocol from symbol names.
+Done when a versioned contract matrix lists operation, client path, server behavior, source/capture evidence, and unknowns.
 
-### Phase 2 — Independent service contract and threat model
-Status: Planned; can run alongside Phase 1.
-- Define PSN-independent identity, server selection, auth/session model, messages, parties/invites/presence, privacy/moderation, retention.
-- Select control/media transport based on SDK capabilities, latency, NAT, encryption, and LAN operation.
-- Specify behavior without WAN/DNS and remote fallback.
-Done when a versioned protocol/API spec, threat model, and deployment requirements are reviewed.
+### Phase 3 — Controlled vertical slice (planned; depends on Phase 2)
+Use an isolated test console/account and local controlled endpoint to demonstrate one non-destructive native operation through the existing UI. Capture client/server evidence with secrets redacted. Do not use production Sony endpoints for experiments.
+Done when repeatable request/response evidence proves a native UI operation reaches the custom service and the UI handles its response.
 
-### Phase 3 — Transport correctness
-Status: Planned; depends on Phase 1.
-- Add hostname resolution and retain IPv4; define local-first/LAN-only fallback policy.
-- Make handshake response-driven with validation/timeouts and secure per-session peer identity.
-- Test with a deterministic host simulator before PS5 SDK build.
-Done when endpoint, identity, handshake, and timeout tests pass; record PS5 build separately.
+### Phase 4 — Messaging and voice compatibility (planned; depends on vertical slice)
+Implement the proven server contract incrementally: messaging/party membership first, then real-time voice signaling/media. Separately validate audio codec, packetization, latency, device routing, and foreground-game behavior.
+Done when native message flow is repeatable and voice has on-console end-to-end results with failure/reconnect coverage.
 
-### Phase 4 — Session lifecycle and audio
-Status: Planned; depends on Phases 1–3.
-- Guarantee one worker per joined room; stop/join on leave, shutdown, negotiation failure, heartbeat loss.
-- Verify capture/playback routing during foreground gameplay on console.
-Done when lifecycle tests and console results cover transitions, recovery, devices, and latency.
-
-### Phase 5 — UX and compatibility
-Status: Planned; depends on feasibility results.
-- Build standalone homebrew messaging/friends/party UX if native UI cannot safely target the custom service.
-- Keep Game Base integration optional, firmware-specific, separately validated; Discord/Sony hooks are not a generic backend API.
-- Validate firmware individually; keep PS4 support separate.
-Done when firmware/UX support matrix has evidence and limitations.
+### Phase 5 — Firmware coverage and hardening (planned)
+Validate hooks and service flow per supported firmware. Fail closed on mismatched module/prologue assumptions; document rollback/reboot recovery and known service limitations.
+Done when each supported firmware has a reproducible test record and compatibility matrix.
 
 ## Parallel lanes
-1. Protocol audit (research first; no transport edits until contract shared).
-2. Lifecycle audit (coordinate before main/party hook edits).
-3. Service spec (API, identity, privacy, threat model; docs only until review).
-4. Firmware/audio feasibility (evidence required; human review for sensitive changes).
-5. Transport implementation (after protocol contract; owns UDP client/protocol files).
-Use isolated branches/worktrees; without isolation, report findings and let one integrator apply edits sequentially.
+1. Native flow and cave data-flow map (read-only initially).
+2. ps5-discord-ng comparison, pinned to commit; separate Discord-specific logic from PlayStation service behavior.
+3. UDPVoice server audit against native operations; no server changes until requirements are evidenced.
+4. Firmware/audio feasibility research.
+5. After contract review, implementation lanes with explicit file ownership and isolated branches.
 
-## Status and evidence
-Update phase status, owner, evidence, next action. Detailed handoffs go in docs/PROGRESS.md; long research in docs/notes/. Distinguish implemented, server-supported, and console-verified behavior.
-
-## References
-- https://github.com/Zorian1337/PS5ToNet
-- https://github.com/TheCriicom/omega-dashboard/blob/main/docs/architecture.md
-- https://github.com/TheCriicom/omega-dashboard/blob/main/server/README.md
-- https://github.com/geodox/ps5-discord-ng
-- https://phony.network/
+## Evidence log
+See docs/notes/2026-12-05-custom-service-architecture.md and docs/PROGRESS.md. Distinguish observed source facts, controlled test results, inference, and unknowns. No phase is complete based solely on static source reading.
