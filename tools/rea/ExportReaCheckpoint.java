@@ -3,6 +3,10 @@
 import ghidra.app.decompiler.DecompInterface;
 import ghidra.app.decompiler.DecompileOptions;
 import ghidra.app.decompiler.DecompileResults;
+import ghidra.app.decompiler.parallel.DecompileConfigurer;
+import ghidra.app.decompiler.parallel.DecompilerCallback;
+import ghidra.app.decompiler.parallel.ParallelDecompiler;
+import generic.concurrent.GThreadPool;
 import ghidra.app.script.GhidraScript;
 
 import ghidra.program.model.listing.Data;
@@ -21,7 +25,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 //@category REA
@@ -29,6 +35,9 @@ public class ExportReaCheckpoint extends GhidraScript {
     private Path root;
     private String sha;
     private int total;
+    private int decompileThreads;
+    private String decompileStrategy = "auto";
+    private long decompileElapsedMillis;
     private final AtomicInteger completed = new AtomicInteger();
     private final AtomicInteger failures = new AtomicInteger();
     private final Object failureLock = new Object();
@@ -36,10 +45,31 @@ public class ExportReaCheckpoint extends GhidraScript {
     @Override
     public void run() throws Exception {
         String[] args = getScriptArgs();
-        if (args.length < 2) throw new IllegalArgumentException("args: <output-dir> <input-sha256> [inventory|deep]");
-        root = Path.of(args[0]).toAbsolutePath().normalize();
-        sha = args[1].toLowerCase();
-        String mode = args.length >= 3 ? args[2].toLowerCase() : "inventory";
+        String mode;
+        if (args.length >= 3 && args[0].equalsIgnoreCase("batch")) {
+            Path manifest = Path.of(args[1]).toAbsolutePath().normalize();
+            mode = args[2].toLowerCase();
+            decompileThreads = args.length >= 4 ? parseThreadCount(args[3]) : Runtime.getRuntime().availableProcessors();
+            if (args.length >= 5) decompileStrategy = parseStrategy(args[4]);
+            Map<String, String[]> entries = new HashMap<>();
+            for (String line : Files.readAllLines(manifest, StandardCharsets.UTF_8)) {
+                if (line.isBlank() || line.startsWith("program\t")) continue;
+                String[] fields = line.split("\t", 3);
+                if (fields.length != 3) throw new IllegalArgumentException("invalid multi-import manifest row: " + line);
+                entries.put(fields[0], fields);
+            }
+            String[] entry = entries.get(currentProgram.getName());
+            if (entry == null) throw new IllegalArgumentException("no batch manifest entry for program " + currentProgram.getName());
+            root = Path.of(entry[2]).toAbsolutePath().normalize();
+            sha = entry[1].toLowerCase();
+        } else {
+            if (args.length < 2) throw new IllegalArgumentException("args: <output-dir> <input-sha256> [inventory|deep]");
+            root = Path.of(args[0]).toAbsolutePath().normalize();
+            sha = args[1].toLowerCase();
+            mode = args.length >= 3 ? args[2].toLowerCase() : "inventory";
+            decompileThreads = args.length >= 4 ? parseThreadCount(args[3]) : Runtime.getRuntime().availableProcessors();
+            if (args.length >= 5) decompileStrategy = parseStrategy(args[4]);
+        }
         if (!mode.equals("inventory") && !mode.equals("deep")) throw new IllegalArgumentException("mode must be inventory or deep");
         if (!sha.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("invalid input SHA-256");
         Path marker = root.resolve("artifact.sha256");
@@ -61,19 +91,29 @@ public class ExportReaCheckpoint extends GhidraScript {
     private void exportInventory() throws Exception {
         Path strings = root.resolve("strings.tsv");
         Path stringsTmp = strings.resolveSibling(strings.getFileName() + ".tmp");
+        Path xrefs = root.resolve("string_xrefs.tsv");
+        Path xrefsTmp = xrefs.resolveSibling(xrefs.getFileName() + ".tmp");
         Listing listing = currentProgram.getListing();
-        try (BufferedWriter w = Files.newBufferedWriter(stringsTmp, StandardCharsets.UTF_8)) {
+        try (BufferedWriter w = Files.newBufferedWriter(stringsTmp, StandardCharsets.UTF_8);
+                BufferedWriter xrefWriter = Files.newBufferedWriter(xrefsTmp, StandardCharsets.UTF_8)) {
             w.write("address\tlength\ttype\tvalue\n");
+            xrefWriter.write("string_address\tfrom_address\tfunction_entry\tfunction_name\treference_type\n");
             for (Data d : listing.getDefinedData(true)) {
                 monitor.checkCancelled();
                 Object value = d.getValue();
                 String type = d.getDataType().getName();
                 if (!(value instanceof String) && !type.toLowerCase().contains("string")) continue;
                 w.write(d.getAddress() + "\t" + d.getLength() + "\t" + tsv(type) + "\t" + tsv(value == null ? "" : value.toString()) + "\n");
+                ReferenceIterator refs = currentProgram.getReferenceManager().getReferencesTo(d.getAddress());
+                while (refs.hasNext()) {
+                    Reference ref = refs.next();
+                    Function owner = currentProgram.getFunctionManager().getFunctionContaining(ref.getFromAddress());
+                    xrefWriter.write(d.getAddress() + "\t" + ref.getFromAddress() + "\t" + (owner == null ? "" : owner.getEntryPoint()) + "\t" + (owner == null ? "" : tsv(owner.getName())) + "\t" + ref.getReferenceType().getName() + "\n");
+                }
             }
         }
         moveAtomic(stringsTmp, strings);
-        exportStringXrefs(listing);
+        moveAtomic(xrefsTmp, xrefs);
 
         Path inventory = root.resolve("procedures.tsv");
         Path inventoryTmp = inventory.resolveSibling(inventory.getFileName() + ".tmp");
@@ -90,26 +130,6 @@ public class ExportReaCheckpoint extends GhidraScript {
         }
         moveAtomic(inventoryTmp, inventory);
         updateProgress("inventory-exporting", "", "");
-    }
-
-    private void exportStringXrefs(Listing listing) throws Exception {
-        Path out = root.resolve("string_xrefs.tsv");
-        Path tmp = out.resolveSibling(out.getFileName() + ".tmp");
-        try (BufferedWriter w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
-            w.write("string_address\tfrom_address\tfunction_entry\tfunction_name\treference_type\n");
-            for (Data d : listing.getDefinedData(true)) {
-                monitor.checkCancelled();
-                Object value = d.getValue();
-                if (!(value instanceof String) && !d.getDataType().getName().toLowerCase().contains("string")) continue;
-                ReferenceIterator refs = currentProgram.getReferenceManager().getReferencesTo(d.getAddress());
-                while (refs.hasNext()) {
-                    Reference ref = refs.next();
-                    Function owner = currentProgram.getFunctionManager().getFunctionContaining(ref.getFromAddress());
-                    w.write(d.getAddress() + "\t" + ref.getFromAddress() + "\t" + (owner == null ? "" : owner.getEntryPoint()) + "\t" + (owner == null ? "" : tsv(owner.getName())) + "\t" + ref.getReferenceType().getName() + "\n");
-                }
-            }
-        }
-        moveAtomic(tmp, out);
     }
 
     private void exportCalls(Listing listing) throws Exception {
@@ -139,38 +159,119 @@ public class ExportReaCheckpoint extends GhidraScript {
     }
 
     private void decompileFunctions() throws Exception {
+        long started = System.nanoTime();
+        List<Function> pending = new ArrayList<>();
+        FunctionIterator it = currentProgram.getFunctionManager().getFunctions(true);
+        while (it.hasNext()) {
+            monitor.checkCancelled();
+            Function f = it.next();
+            if (f.isExternal()) continue;
+            Path out = functionPath(f);
+            if (Files.isRegularFile(out) && Files.size(out) > 0) completed.incrementAndGet();
+            else pending.add(f);
+        }
+        String strategy = decompileStrategy.equals("auto") ? (pending.size() < 32 ? "serial" : "parallel") : decompileStrategy;
+        int workers = Math.max(1, Math.min(decompileThreads, pending.size()));
+        println("REA_DECOMPILE strategy=" + strategy + " workers=" + workers + " pending=" + pending.size());
+        if (strategy.equals("serial")) decompileSerial(pending);
+        else decompileParallel(pending, workers);
+        decompileElapsedMillis = (System.nanoTime() - started) / 1_000_000;
+        updateProgress(failures.get() == 0 ? "complete" : "complete-with-failures", "", "");
+    }
+
+    private DecompileConfigurer createConfigurer() {
+        return decompiler -> {
+            DecompileOptions options = new DecompileOptions();
+            options.grabFromProgram(currentProgram);
+            decompiler.setOptions(options);
+            decompiler.toggleCCode(true);
+            decompiler.toggleSyntaxTree(false);
+        };
+    }
+
+    private void decompileParallel(List<Function> pending, int workers) throws Exception {
+        DecompileConfigurer configurer = createConfigurer();
+        DecompilerCallback<Void> callback = new DecompilerCallback<Void>(currentProgram, configurer) {
+            @Override
+            public Void process(DecompileResults result, ghidra.util.task.TaskMonitor taskMonitor) {
+                Function f = result == null ? null : result.getFunction();
+                String entry = f == null ? "unknown" : f.getEntryPoint().toString();
+                String name = f == null ? "unknown" : f.getName();
+                handleDecompileResult(result, f, entry, name);
+                return null;
+            }
+        };
+        try {
+            GThreadPool.getSharedThreadPool("Parallel Decompiler").setMaxThreadCount(workers);
+            ParallelDecompiler.decompileFunctions(callback, pending, monitor);
+        } finally {
+            callback.dispose();
+        }
+    }
+
+    private void decompileSerial(List<Function> pending) throws Exception {
         DecompInterface decompiler = new DecompInterface();
+        createConfigurer().configure(decompiler);
         if (!decompiler.openProgram(currentProgram)) throw new IllegalStateException("Decompiler could not open program");
         try {
-            FunctionIterator it = currentProgram.getFunctionManager().getFunctions(true);
-            while (it.hasNext()) {
+            for (Function f : pending) {
                 monitor.checkCancelled();
-                Function f = it.next();
-                if (f.isExternal()) continue;
-                String entry = f.getEntryPoint().toString();
-                String address = entry.replace(':', '_').replace(' ', '_');
-                Path out = root.resolve("functions").resolve(address + ".c");
-                if (Files.isRegularFile(out) && Files.size(out) > 0) { completed.incrementAndGet(); continue; }
-                DecompileResults result = decompiler.decompileFunction(f, 120, monitor);
-                if (result != null && result.decompileCompleted() && result.getDecompiledFunction() != null) {
-                    atomicWrite(out, "// entry=" + entry + "\n// name=" + tsv(f.getName()) + "\n" + result.getDecompiledFunction().getC());
-                    completed.incrementAndGet();
-                } else {
-                    failures.incrementAndGet();
-                    String reason = result == null ? "no result" : result.getErrorMessage();
-                    Files.writeString(root.resolve("failures.jsonl"), "{\"entry\":\"" + json(entry) + "\",\"name\":\"" + json(f.getName()) + "\",\"error\":\"" + json(reason) + "\"}\n", StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
-                }
-                int processed = completed.get() + failures.get();
-                if (processed % 16 == 0 || processed == total) updateProgress("decompiling", entry, f.getName());
+                handleDecompileResult(decompiler.decompileFunction(f, 120, monitor), f, f.getEntryPoint().toString(), f.getName());
             }
         } finally {
             decompiler.dispose();
         }
-        updateProgress(failures.get() == 0 ? "complete" : "complete-with-failures", "", "");
+    }
+
+    private void handleDecompileResult(DecompileResults result, Function f, String entry, String name) {
+        try {
+            if (result != null && result.decompileCompleted() && result.getDecompiledFunction() != null && f != null) {
+                atomicWrite(functionPath(f), "// entry=" + entry + "\n// name=" + tsv(name) + "\n" + result.getDecompiledFunction().getC());
+                int processed = completed.incrementAndGet() + failures.get();
+                if (processed % 16 == 0 || processed == total) updateProgress("decompiling", entry, name);
+            } else {
+                recordFailure(entry, name, result == null ? "no result" : result.getErrorMessage());
+            }
+        } catch (Exception e) {
+            recordFailure(entry, name, e.toString());
+        }
+    }
+
+    private static String parseStrategy(String value) {
+        String strategy = value.toLowerCase();
+        if (!strategy.equals("auto") && !strategy.equals("serial") && !strategy.equals("parallel")) {
+            throw new IllegalArgumentException("decompile strategy must be auto, serial, or parallel");
+        }
+        return strategy;
+    }
+
+    private Path functionPath(Function f) {
+        String entry = f.getEntryPoint().toString();
+        String address = entry.replace(':', '_').replace(' ', '_');
+        return root.resolve("functions").resolve(address + ".c");
+    }
+
+    private static int parseThreadCount(String value) {
+        int count = Integer.parseInt(value);
+        if (count < 1 || count > 64) throw new IllegalArgumentException("decompiler threads must be between 1 and 64");
+        return count;
+    }
+
+    private void recordFailure(String entry, String name, String reason) {
+        failures.incrementAndGet();
+        synchronized (failureLock) {
+            try {
+                Files.writeString(root.resolve("failures.jsonl"), "{\"entry\":\"" + json(entry) + "\",\"name\":\"" + json(name) + "\",\"error\":\"" + json(reason) + "\"}\n", StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+                int processed = completed.get() + failures.get();
+                if (processed % 16 == 0 || processed == total) updateProgress("decompiling", entry, name);
+            } catch (Exception ignored) {
+                // Preserve the decompiler failure count even if its diagnostic cannot be written.
+            }
+        }
     }
 
     private synchronized void updateProgress(String state, String entry, String name) throws Exception {
-        String text = "{\n  \"state\": \"" + state + "\",\n  \"input_sha256\": \"" + sha + "\",\n  \"program\": \"" + json(currentProgram.getName()) + "\",\n  \"completed_functions\": " + completed.get() + ",\n  \"total_functions\": " + total + ",\n  \"failed_functions\": " + failures.get() + ",\n  \"current_entry\": \"" + json(entry) + "\",\n  \"current_name\": \"" + json(name) + "\"\n}\n";
+        String text = "{\n  \"state\": \"" + state + "\",\n  \"input_sha256\": \"" + sha + "\",\n  \"program\": \"" + json(currentProgram.getName()) + "\",\n  \"completed_functions\": " + completed.get() + ",\n  \"total_functions\": " + total + ",\n  \"failed_functions\": " + failures.get() + ",\n  \"decompile_elapsed_ms\": " + decompileElapsedMillis + ",\n  \"current_entry\": \"" + json(entry) + "\",\n  \"current_name\": \"" + json(name) + "\"\n}\n";
         atomicWrite(root.resolve("progress.json"), text);
     }
 
@@ -189,4 +290,3 @@ public class ExportReaCheckpoint extends GhidraScript {
         catch (AtomicMoveNotSupportedException e) { Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING); }
     }
 }
-
