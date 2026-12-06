@@ -236,3 +236,11 @@ Newest entries first. See docs/WORKFLOW.md for the required format.
 
 ## 2026-12-05 — Agent workflow baseline
 - Added roadmap-first agent instructions, contributor workflow, progress log, and decision-record format.
+
+
+## 2026-12-06 — Ghidra speed test and repair handoff
+
+- User explicitly stopped the long ShellCore job. No full ShellCore inventory/decompilation or valid non-empty REA snapshot exists. Fast static ELF triage of the 34 MB input completed in about 4 seconds; report: `docs/notes/2026-12-06-sceshellcore-fast-triage.md`.
+- Speed test target: `build/caves/party_cave.elf`, 18,744 bytes, SHA-256 `111351bdcf077d3861cfceadc150659a9e8d182070760f8cacf7bcc3850e9bb6`. Ghidra 12.1.3 import/analyze/save was observed completing in ~23 seconds. This is not an end-to-end inventory or decompilation benchmark.
+- The first inventory/decompile pass did not complete. Diagnosed issues: relative profile path; runner mistook empty/stale project metadata for an imported program and passed `-process`; Java Ghidra script category annotation was placed between imports; isolated worker PowerShell could not resolve `Get-FileHash`; the installed PowerShell/.NET runtime lacks `SHA256.HashData`; the parallel callback lacked `ghidra.util.task.TaskMonitor` import. The runner now uses a streamed .NET SHA provider and successful-import marker; exporter fixes are being verified. Treat current scripts as in-progress until a clean small-file run reaches `inventory-complete` or `complete`.
+- Full failed-run cache/logs remain ignored in local `rea-work/`. Never publish that generated cache. Next: resolve the remaining script compile error from the latest Ghidra log, rerun inventory, then run `-Deep` and document actual timings/counts before using this path for ShellCore or batch work.
