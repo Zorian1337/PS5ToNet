@@ -155,3 +155,24 @@ The modified load/inventory path is ~21% slower than stock import on this tiny b
 
 A clean test also verified the runner now handles Ghidra's mixed UTF-8/UTF-16 Windows log and automatically writes the successful-import marker.
 
+## Fast-first analysis mode
+
+The runner now produces a lightweight, local triage report before launching Ghidra. This reduces time to first useful evidence; it does not make Ghidra's full decompilation complete faster.
+
+```powershell
+# Fast triage, then launch full Ghidra in the background
+.\tools\rea\run-ghidra-checkpoint.ps1 -BinaryPath .\firmware\module.elf
+
+# Return a quick report and do not start Ghidra
+.\tools\rea\run-ghidra-checkpoint.ps1 -BinaryPath .\firmware\module.elf -FastOnly
+
+# Skip the fast pass when comparing Ghidra itself
+.\tools\rea\run-ghidra-checkpoint.ps1 -BinaryPath .\firmware\module.elf -SkipFastTriage
+```
+
+Reports appear at `<artifact>-<sha>/export/fast-triage/summary.json` and `strings.tsv`. ELF reports also include sections, load segments, symbols, relocations, and keyword candidates. PE, Mach-O, WebAssembly, archives, and unknown/raw inputs receive a quick signature guess plus ASCII/UTF-16LE runs. Generic strings can be false positives. None of these quick reports contain control flow or pseudocode.
+
+On the local test host (Ghidra 12.1.3), stock Ghidra import/analysis took 19.24 s for an 18.7 KB ELF and 89.18 s for a 1.45 MB ELF at max CPU 4. Fast ELF triage took 0.245 s and 0.432 s respectively. The 1.45 MB ELF triage found 6,057 symbols, 3,479 relocations and 11,400 strings. This is a 78x/206x reduction in time to those limited outputs, not a full analysis speedup. Max CPU 16 took 95.30 s on the 1.45 MB file, so the runner defaults to 4 CPUs pending broader benchmarking.
+
+A new 18.8 KB ELF object run returned and started background Ghidra in 0.654 s, with triage measured at 0.26 s; its persistent Ghidra inventory later completed with 4 functions and zero failures. The 34 MB ShellCore fast triage previously took about 4 s. See `docs/PROGRESS.md` for all comparison caveats and exact hashes.
+
