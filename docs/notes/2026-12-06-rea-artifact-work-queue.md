@@ -46,11 +46,11 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 | 27 | `more/Sce.Vsh.ShareServerPostWrapper.dll.sprx` | Pending | `rea-snapshots/more-ShareServerPostWrapper-12.20.rea` |
 | 28 | `more/Sce.Vsh.ShellUI.VoiceChat.dll.sprx` | Pending | `rea-snapshots/more-ShellUI-VoiceChat-12.20.rea` |
 | 29 | `more/Sce.Vsh.VoiceAndAgent.dll.sprx` | Pending | `rea-snapshots/more-VoiceAndAgent-12.20.rea` |
-| 30 | `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` | Pending | `rea-snapshots/more-VoiceMsg-12.20.rea` |
+| 30 | `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` | Complete: 161 strings, 37 procedures (34 non-external decompiled); voice-message API vocabulary and opaque native indirection reviewed. [Analysis](2026-12-06-rea-voice-message-wrapper-analysis.md). | `rea-snapshots/more-VoiceMsg-12.20.rea` |
 
 ## Size-ordered execution plan
 
-Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog, NotificationClient, ServiceChecker2, FriendListDialog, ServiceChecker and NpParty are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
+Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog, SocialScreen, CloudClient, SocialScreenDialog, NotificationClient, ServiceChecker2, FriendListDialog, ServiceChecker, NpParty and VoiceMsgWrapper are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
 
 1. `more/libSceNetworkProfiler.sprx` — 67,232 bytes — complete; [analysis](2026-12-06-rea-network-profiler-analysis.md), snapshot `rea-snapshots/more-libSceNetworkProfiler-12.20.rea`.
 2. `libSceSigninDialog.sprx` — 68,736 bytes — complete; [analysis](2026-12-06-rea-signin-dialog-analysis.md), snapshot `rea-snapshots/libSceSigninDialog-12.20.rea`.
@@ -62,7 +62,7 @@ Measured sizes from the supplied files. Analyze in this order, saving and reload
 8. `libSceNpFriendListDialog.sprx` — 70,316 bytes — complete; [analysis](2026-12-06-rea-friend-list-dialog-analysis.md), snapshot `rea-snapshots/libSceNpFriendListDialog-12.20.rea`.
 9. `more/Sce.Vsh.Np.ServiceChecker.dll.sprx` — 70,428 bytes — complete; [analysis](2026-12-06-rea-service-checker-analysis.md), snapshot `rea-snapshots/more-ServiceChecker-12.20.rea`.
 10. `libSceNpParty.sprx` — 70,588 bytes — complete; [analysis](2026-12-06-rea-np-party-analysis.md), snapshot `rea-snapshots/libSceNpParty-12.20.rea`.
-11. `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` — 70,640 bytes.
+11. `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` — 70,640 bytes — complete; [analysis](2026-12-06-rea-voice-message-wrapper-analysis.md), snapshot `rea-snapshots/more-VoiceMsg-12.20.rea`.
 12. `more/Sce.Vsh.Np.SessionService.dll.sprx` — 70,972 bytes.
 13. `libSceNpGameIntent.sprx` — 71,136 bytes.
 14. `libSceInvitationDialog.sprx` — 71,752 bytes.
