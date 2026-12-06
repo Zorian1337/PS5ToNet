@@ -264,11 +264,13 @@ bool PartyUnlock::init() {
                party_daemon_pid_, static_cast<unsigned long long>(party_cave_addr_));
 
     int32_t sh_pid = find_pid_by_name("SceShellUI");
+    shell_ui_pid_ = sh_pid;
     if (sh_pid >= 0) {
         uint64_t da_base = find_module_base(sh_pid, "Sce.Vsh.DiscordAccessor.dll.sprx");
         if (da_base != 0) {
             uint64_t sh_cave = inject_cave(sh_pid, da_base, caves::k_shellui_cave_bin);
             if (sh_cave != 0) {
+                shellui_cave_addr_ = sh_cave;
                 uint64_t sh_magic = 0x3130485356504455ULL; // "UDPVSH01"
                 uint32_t csus_dword = offsets->csus_by_ptr ? 1u : 0u;
                 mdbg_copyin(sh_pid, &sh_magic, sh_cave + 0x00, sizeof(sh_magic));
@@ -329,20 +331,60 @@ void PartyUnlock::clear_party_joined() {
 }
 
 void PartyUnlock::log_counters_if_changed() {
-    if (!initialized_ || party_daemon_pid_ < 0 || party_cave_addr_ == 0) {
+    if (!initialized_) {
         return;
     }
 #ifdef __PROSPERO__
-    uint64_t cnt_join_start = 0;
-    uint64_t cnt_party_join = 0;
-    mdbg_copyout(party_daemon_pid_, static_cast<intptr_t>(party_cave_addr_ + 0x30), &cnt_join_start, sizeof(cnt_join_start));
-    mdbg_copyout(party_daemon_pid_, static_cast<intptr_t>(party_cave_addr_ + 0x170), &cnt_party_join, sizeof(cnt_party_join));
-    if (cnt_join_start != last_cnt_join_start_ || cnt_party_join != last_cnt_party_join_) {
-        last_cnt_join_start_ = cnt_join_start;
-        last_cnt_party_join_ = cnt_party_join;
-        log_printf("probe: cnt_join_start=%llu cnt_party_join=%llu\n",
-                   static_cast<unsigned long long>(cnt_join_start),
-                   static_cast<unsigned long long>(cnt_party_join));
+    if (party_daemon_pid_ >= 0 && party_cave_addr_ != 0) {
+        uint64_t cnt_join_start = 0;
+        uint64_t cnt_get_user_ctx = 0;
+        uint64_t cnt_token_job = 0;
+        uint64_t cnt_party_join = 0;
+        const bool read_join = mdbg_copyout(party_daemon_pid_, static_cast<intptr_t>(party_cave_addr_ + 0x30), &cnt_join_start, sizeof(cnt_join_start)) == 0;
+        const bool read_user = mdbg_copyout(party_daemon_pid_, static_cast<intptr_t>(party_cave_addr_ + 0x38), &cnt_get_user_ctx, sizeof(cnt_get_user_ctx)) == 0;
+        const bool read_token = mdbg_copyout(party_daemon_pid_, static_cast<intptr_t>(party_cave_addr_ + 0x40), &cnt_token_job, sizeof(cnt_token_job)) == 0;
+        const bool read_party = mdbg_copyout(party_daemon_pid_, static_cast<intptr_t>(party_cave_addr_ + 0x170), &cnt_party_join, sizeof(cnt_party_join)) == 0;
+        if (read_join && read_user && read_token && read_party &&
+            (cnt_join_start != last_cnt_join_start_ ||
+             cnt_get_user_ctx != last_cnt_get_user_ctx_ ||
+             cnt_token_job != last_cnt_token_job_ ||
+             cnt_party_join != last_cnt_party_join_)) {
+            last_cnt_join_start_ = cnt_join_start;
+            last_cnt_get_user_ctx_ = cnt_get_user_ctx;
+            last_cnt_token_job_ = cnt_token_job;
+            last_cnt_party_join_ = cnt_party_join;
+            log_printf("probe.party: join_start=%llu user_context=%llu token_job=%llu discord_join=%llu\n",
+                       static_cast<unsigned long long>(cnt_join_start),
+                       static_cast<unsigned long long>(cnt_get_user_ctx),
+                       static_cast<unsigned long long>(cnt_token_job),
+                       static_cast<unsigned long long>(cnt_party_join));
+        }
+    }
+
+    if (shell_ui_pid_ >= 0 && shellui_cave_addr_ != 0) {
+        uint64_t cnt_is_signin = 0;
+        uint64_t cnt_check_avail = 0;
+        uint64_t cnt_get_avail = 0;
+        uint64_t cnt_get_token = 0;
+        const bool read_signin = mdbg_copyout(shell_ui_pid_, static_cast<intptr_t>(shellui_cave_addr_ + 0x48), &cnt_is_signin, sizeof(cnt_is_signin)) == 0;
+        const bool read_check = mdbg_copyout(shell_ui_pid_, static_cast<intptr_t>(shellui_cave_addr_ + 0x50), &cnt_check_avail, sizeof(cnt_check_avail)) == 0;
+        const bool read_avail = mdbg_copyout(shell_ui_pid_, static_cast<intptr_t>(shellui_cave_addr_ + 0x58), &cnt_get_avail, sizeof(cnt_get_avail)) == 0;
+        const bool read_token = mdbg_copyout(shell_ui_pid_, static_cast<intptr_t>(shellui_cave_addr_ + 0x60), &cnt_get_token, sizeof(cnt_get_token)) == 0;
+        if (read_signin && read_check && read_avail && read_token &&
+            (cnt_is_signin != last_cnt_is_signin_ ||
+             cnt_check_avail != last_cnt_check_avail_ ||
+             cnt_get_avail != last_cnt_get_avail_ ||
+             cnt_get_token != last_cnt_get_token_)) {
+            last_cnt_is_signin_ = cnt_is_signin;
+            last_cnt_check_avail_ = cnt_check_avail;
+            last_cnt_get_avail_ = cnt_get_avail;
+            last_cnt_get_token_ = cnt_get_token;
+            log_printf("probe.shellui: signin=%llu check_availability=%llu get_availability=%llu get_token=%llu\n",
+                       static_cast<unsigned long long>(cnt_is_signin),
+                       static_cast<unsigned long long>(cnt_check_avail),
+                       static_cast<unsigned long long>(cnt_get_avail),
+                       static_cast<unsigned long long>(cnt_get_token));
+        }
     }
 #endif
 }
