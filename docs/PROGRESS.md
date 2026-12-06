@@ -2,6 +2,11 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — ShareServerPostWrapper REA checkpoint
+- Opened the next size-ranked target (87,072 bytes; SHA-256 `09bca23a00e1c1d9d1402f1f462601228862f3c7bad4180711ef745899577b79`). Its first Ghidra inventory did not return before client cancellation; no strings or functions were analyzed.
+- REA status then showed no cleanup pending or provider activity. Closed the target and saved a 2,002-byte empty checkpoint with zero Evidence; this snapshot does not contain reusable analysis.
+- Handoff: resume string/procedure inventories at size rank 19 after increasing the REA client deadline if needed. Exact instructions: `docs/notes/2026-12-06-rea-share-server-post-wrapper-checkpoint.md`.
+
 ## 2026-12-06 — LoginMgrServer analysis and snapshot
 - Task: Continue the smallest-first REA queue with `libSceLoginMgrServer.sprx` (86,864 bytes).
 - Status: Complete static pass: 134 defined strings, 197 procedures, 177 decompilations written locally, 20 externals skipped and zero failures.
