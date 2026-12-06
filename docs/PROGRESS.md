@@ -2,6 +2,17 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — REA review of supplied 12.20 binaries
+- Task: Analyze the user-provided DiscordAccessor, Party Daemon eboot, and libdiscord binaries, starting with strings and following interesting function references.
+- Status: Static string inventory and selected function review documented; no runtime, console, or network validation.
+- Artifacts: All three opened as x86-64 ELF. SHA-256 fingerprints and provider string counts (3,204 / 1,133 / 12,024) are in docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md.
+- Findings: DiscordAccessor managed metadata names UI availability/sign-in, token/API dispatch, gateway, message and voice paths, but static xrefs did not resolve these managed names to native code. Party Daemon Connect parses a structured voice-chat-info object and participant-change dispatches an event. libdiscord GatewaySocket resume includes token/session/sequence fields; RTC heartbeat lapse triggers cleanup; PlayStation voice recorder initialization is a distinct failure boundary.
+- Probe design: Added redacted system-probe candidates for connect/parser outcomes, membership event delivery, gateway/RTC lifecycle, and audio init/state. No hooks or probes were added.
+- Safety/limits: Original binaries were read-only. Tokens, account/user IDs, message contents, voice payloads, and identifiers are not copied into recommendations. Ghidra function labels/pseudocode are provider-derived; string inventory discovery coverage and some call/managed references are incomplete.
+- Roadmap: Updated P3 with binary-derived priorities and kept P1 installer integrity/build/console validation as the active gate.
+- Next: Harden existing hook installer, validate current counters, then continue static maps for parser/client/resource/IPC paths and managed Shell UI method linkage. Re-run the string-first pass on ShellCore when supplied.
+- Evidence: REA evidence IDs and artifact hashes are recorded in the research note.
+
 ## 2026-12-06 — Party Daemon and Shell UI probe review
 - Task: Identify additional high-value probe points for the native party and Game Base UI paths.
 - Status: Static source review and documentation complete; no implementation, build, or console validation in this pass.
