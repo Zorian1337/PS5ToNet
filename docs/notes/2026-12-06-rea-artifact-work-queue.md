@@ -27,7 +27,7 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 | 8 | `libSceNpPartnerSubscription.sprx` | Pending | `rea-snapshots/libSceNpPartnerSubscription-12.20.rea` |
 | 9 | `libSceNpParty.sprx` | Pending | `rea-snapshots/libSceNpParty-12.20.rea` |
 | 10 | `libSceSigninDialog.sprx` | Complete: 47 strings, 84 procedures, targeted sign-in request-path functions reviewed; snapshot saved (23 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-signin-dialog-analysis.md). | `rea-snapshots/libSceSigninDialog-12.20.rea` |
-| 11 | `libSceSocialScreen.sprx` | Pending | `rea-snapshots/libSceSocialScreen-12.20.rea` |
+| 11 | `libSceSocialScreen.sprx` | Complete: 44 strings, 96 procedures, Social Screen IPC initialization path traced; snapshot saved (27 Evidence records) and reload-verified. [Analysis](2026-12-06-rea-social-screen-analysis.md). | `rea-snapshots/libSceSocialScreen-12.20.rea` |
 | 12 | `libSceSocialScreenDialog.sprx` | Pending | `rea-snapshots/libSceSocialScreenDialog-12.20.rea` |
 | 13 | `libSceVoiceChat.sprx` | Pending | `rea-snapshots/libSceVoiceChat-12.20.rea` |
 | 14 | `libSceVoiceQoS.sprx` | Pending | `rea-snapshots/libSceVoiceQoS-12.20.rea` |
@@ -50,11 +50,11 @@ All paths below are relative to `D:/ghildra/projects/SceDiscord.rep/other/12.20/
 
 ## Size-ordered execution plan
 
-Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler and SigninDialog are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
+Measured sizes from the supplied files. Analyze in this order, saving and reloading each snapshot before proceeding. NetworkProfiler, SigninDialog and SocialScreen are complete with reload-verified snapshots; all other artifacts remain pending snapshot-backed analysis. ShellCore is last because it is the largest and exceeded the current REA client timeout.
 
 1. `more/libSceNetworkProfiler.sprx` — 67,232 bytes — complete; [analysis](2026-12-06-rea-network-profiler-analysis.md), snapshot `rea-snapshots/more-libSceNetworkProfiler-12.20.rea`.
 2. `libSceSigninDialog.sprx` — 68,736 bytes — complete; [analysis](2026-12-06-rea-signin-dialog-analysis.md), snapshot `rea-snapshots/libSceSigninDialog-12.20.rea`.
-3. `libSceSocialScreen.sprx` — 68,848 bytes.
+3. `libSceSocialScreen.sprx` — 68,848 bytes — complete; [analysis](2026-12-06-rea-social-screen-analysis.md), snapshot `rea-snapshots/libSceSocialScreen-12.20.rea`.
 4. `more/Sce.Vsh.CloudClient.dll.sprx` — 69,492 bytes.
 5. `libSceSocialScreenDialog.sprx` — 69,500 bytes.
 6. `more/libSceNotificationClient.sprx` — 69,500 bytes.
