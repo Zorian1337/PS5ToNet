@@ -103,3 +103,10 @@ A two-file small-binary batch (party and Shell UI cave ELFs, max CPU 4) complete
 
 The demonstrated speed improvement is time to first triage evidence: <1 s for the 18 KB and 1.45 MB ELF examples, 0.569 s for a 360 KB Windows PE, and 2.541 s end-to-end for the 34 MB ShellCore ELF. This quick phase omits decompilation/control-flow; the objective of making full Ghidra analysis faster remains open. Max CPU 16 was slower (95.30 s) than tested 4-CPU runs, so 4 remains the default.
 
+## Full-profile multi-import optimization — 2026-12-06
+
+Added `tools/rea/run-ghidra-multiimport.ps1`: multiple distinct binaries share one headless Ghidra JVM/project invocation, while each gets a separate SHA-keyed inventory export. Full analysis options are explicitly enabled; analyzer-disabling profiles were removed from the profile helper. This amortizes process startup and Ghidra setup without reducing analysis coverage.
+
+Verified with two ~19 KB ELF cave objects on Ghidra 12.1.3 / max CPU 4: 22.567 s total, two terminal inventories, 4 + 5 functions, zero failures. Existing two-worker batch on the small-file pair took 65.69 s; this is 43.12 s (65.6%) lower, about 2.9x throughput. Stock one-process import/analyze without inventory export took 21.45 s, so it is not a like-for-like comparator. See `docs/REA-MULTIIMPORT-PERFORMANCE.md` for scope, limitations and the next scaling test.
+
+The single-file 1.45 MB full-analysis comparison remains unresolved (modified 79.24 s vs warm stock 74.04 s). Multi-import optimizes collections by sharing JVM startup; it does not establish faster per-binary analysis or decompilation. Next test 2/4/8 same-size inputs against bounded worker batches, including complete inventory output and peak memory.
