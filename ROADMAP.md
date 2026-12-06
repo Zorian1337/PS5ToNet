@@ -11,6 +11,7 @@ Every agent reads this roadmap, AGENTS.md, and docs/WORKFLOW.md before starting.
 - User-supplied 12.20 artifacts show three layers: DiscordAccessor UI/API methods; SceDiscordDaemon Connect, voice-chat JSON parsing and participant events; libdiscord gateway/RTC and PlayStation voice/audio. Detailed static findings: docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md.
 - Party Daemon Connect consumes a structured voice-chat info object with channel/user/version/nonce fields and has connection/resource state checks. Participant changes are dispatched as daemon events. libdiscord resume builds token/session/sequence fields; RTC heartbeat lapse triggers cleanup; PS voice recording has explicit initialization paths. These are static decompiler observations, not validated service contracts or stable hook offsets.
 - DiscordAccessor contains managed method names for token, availability, gateway, messages, voice, and send-text APIs, but native static xrefs did not map the named methods to code. Managed metadata/runtime mapping remains open.
+- ShellCore research is in progress on the supplied 12.20 ELF. REA opened it and recorded SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af`; the complete string inventory request is still pending. Checkpoint: docs/notes/2026-12-06-rea-shellcore-analysis.md.
 - UdpClient is a prototype: it marks connected before acknowledgement, sends Syn/Ready/Join without response-driven transitions, handles only Ping/Voice inbound, parses IPv4 literals only, and uses deterministic peer identity.
 - Exact panel actions, custom-service routing, response semantics, firmware behavior, and the user-owned server contract remain unknown. The long-term PSN-like scope is exploratory and staged from the existing Game Base UI.
 
@@ -32,7 +33,7 @@ After P1 validation, add passive bounded counters for known-hook null arguments,
 Done when controlled logs reconstruct hook outcomes and event ordering without exposing account data or UI content.
 
 ### P3 — Map native actions and service boundaries
-Map panel availability, opening, party connect/join/leave, invites, messages, voice state/media, reconnect, and errors to callbacks and expected UI state. Use the 12.20 static report to prioritize Connect/parser, participant-event dispatch, user mapping, gateway resume/heartbeat, RTC control, and voice-device lifecycle. Reconstruct DiscordAccessor managed methods and compare exact firmware/module identities. Static-map every candidate before adding hooks; do not use decompiler/string addresses as hook offsets.
+Map panel availability, opening, party connect/join/leave, invites, messages, voice state/media, reconnect, and errors to callbacks and expected UI state. Use the 12.20 static report to prioritize Connect/parser, participant-event dispatch, user mapping, gateway resume/heartbeat, RTC control, and voice-device lifecycle. Reconstruct DiscordAccessor managed methods and compare exact firmware/module identities. Incorporate ShellCore once its string inventory returns; prioritize UI event → DiscordAccessor/Party Daemon IPC → result/callback path. Static-map every candidate before adding hooks; do not use decompiler/string addresses as hook offsets.
 Done when each action has source evidence, firmware/confidence, response requirements, and unknowns listed.
 
 ### P4 — Custom service contract and one native vertical slice
@@ -61,6 +62,7 @@ Prefer counters, status, timing, and known-field reads at existing hooks. Do not
 - Probe plan: docs/notes/2026-12-06-probe-and-logging-plan.md
 - Party/Shell probe review: docs/notes/2026-12-06-party-shell-probe-review.md
 - 12.20 binary analysis: docs/notes/2026-12-06-rea-ps5-discord-binary-analysis.md
+- ShellCore analysis checkpoint: docs/notes/2026-12-06-rea-shellcore-analysis.md
 - Custom integration brainstorm: docs/notes/2026-12-05-next-changes-brainstorm.md
 - Native flow research: docs/notes/2026-12-05-custom-service-architecture.md
 - Progress/handoffs: docs/PROGRESS.md
