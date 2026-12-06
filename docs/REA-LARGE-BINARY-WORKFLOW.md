@@ -2,7 +2,11 @@
 
 ## Default analysis method
 
-Use the persistent Ghidra workflow as the default for every native executable in the artifact queue, regardless of file size. It preserves a reusable project, exports strings/procedures/string xrefs/call edges, and writes pseudocode one function at a time. This gives small binaries the same durable, full-function record and prevents large binaries from depending on one long AI/MCP call.
+Use the persistent Ghidra workflow as the default for every Ghidra-supported native executable in the artifact queue, regardless of vendor or file size. The first pass saves a persistent project and exports strings, procedures, and string xrefs; this gives the team an early, durable inventory before the optional deep pass scans call edges and decompiles every local function. This avoids making a complete serial pseudocode corpus a prerequisite for the first useful checkpoint.
+
+Ghidra auto-analysis is still the expensive phase. The runner exposes `-MaxCpu` and passes Ghidra's documented `-max-cpu` setting (default 8) so analyzers that support parallel work can use bounded cores. This can improve throughput but does not make serial analyzers parallel or guarantee a fixed speedup. Separate binaries can also run as isolated headless projects through the bounded batch scheduler. Do not run two workers against one project.
+
+For ELF64 files without section headers, run `tools/rea/fast_elf_triage.py` before Ghidra. It reads program headers, dynamic symbols, relocations, ASCII/UTF-16LE strings and maps file offsets to load-segment virtual addresses. It produces a small summary plus ignored local TSVs quickly. This is an ELF accelerator; the Ghidra workflow remains the general native-binary path.
 
 REA's Ghidra-backed `open_binary` session is ephemeral until analysis returns and `close_binary` writes a `.rea` snapshot. A timeout/cancel during initial whole-program analysis may therefore leave only a tiny zero-Evidence checkpoint. The persistent Ghidra project is the recovery layer; use REA for focused, high-value function dossiers and save a `.rea` snapshot when its analysis can complete. A Ghidra project is not itself an REA snapshot.
 
@@ -22,7 +26,23 @@ Defaults point at the supplied `SceShellCore.elf` and Ghidra 12.1.3 installation
 pwsh -NoProfile -ExecutionPolicy Bypass -File .\tools\rea\run-ghidra-checkpoint.ps1 `
   -BinaryPath 'D:\ghildra\projects\SceDiscord.rep\other\12.20\SceShellCore.elf' `
   -GhidraSupport 'D:\ghildra\ghidra_12.1.3_PUBLIC\support' `
-  -Workspace 'F:\tools\PS5ToNet'
+  -Workspace 'F:\tools\PS5ToNet' -MaxCpu 8
+```
+
+The default run stops after the durable inventory checkpoint (`inventory-complete`). Resume the same SHA-keyed project with `-Deep` when you need every function decompiled; completed pseudocode files are skipped:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\rea\run-ghidra-checkpoint.ps1 `
+  -BinaryPath 'D:\ghildra\projects\SceDiscord.rep\other\12.20\SceShellCore.elf' `
+  -Workspace 'F:\tools\PS5ToNet' -MaxCpu 8 -Deep
+```
+
+Fast ELF-only triage, independent of Ghidra auto-analysis:
+
+```powershell
+python .\tools\rea\fast_elf_triage.py `
+  'D:\ghildra\projects\SceDiscord.rep\other\12.20\SceShellCore.elf' `
+  --out '.\rea-work\SceShellCore-fast-triage'
 ```
 
 ## Check progress and resume
@@ -50,18 +70,18 @@ The exporter additionally writes `string_xrefs.tsv` (Ghidra references into defi
 
 ## Analyze a folder or several binaries concurrently
 
-The batch runner creates one isolated Ghidra project and private Ghidra user profile per unique SHA-256 and schedules a bounded number of projects at once. This is the safe way to parallelize separate files; do not open the same project from two workers.
+The batch runner creates one isolated Ghidra project and private Ghidra user profile per unique SHA-256 and schedules a bounded number of projects at once. It defaults to inventory mode with `-MaxCpu 8` per worker; use `-Deep` for exhaustive decompilation. Direct `-InputPaths` accept any extension supported by the installed Ghidra loader. For a carefully selected directory containing raw or uncommon binary suffixes, `-IncludeAllFiles` passes every file to Ghidra's format detector; unsupported files are reported for attention. This is the safe way to parallelize separate files; do not open the same project from two workers.
 
 ```powershell
 # Analyze every recognized executable under a supplied firmware folder, with two projects in flight.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\rea\run-ghidra-batch.ps1 `
   -InputDirectory 'D:\ghildra\projects\SceDiscord.rep\other\12.20' `
-  -MaxParallel 2
+  -MaxParallel 2 -MaxCpu 8
 
 # Or list a selected set.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\rea\run-ghidra-batch.ps1 `
   -InputPaths @('D:\firmware\SceShellCore.elf','D:\firmware\libSceNpParty.sprx') `
-  -MaxParallel 2
+  -MaxParallel 2 -MaxCpu 8
 ```
 
 The command returns a batch manifest path. Check it with:
@@ -113,7 +133,13 @@ For any binary, after the persistent Ghidra exports, use REA for the question-sp
 
 The project's immediate integration target is the existing Sony/Game Base surface with the user's custom backend. Static names and decompiler output are leads, not protocol specifications or proof that a global PSN endpoint can be replaced.
 
+## Verified small-file benchmark (2026-12-06)
 
-### Current worker observation
+The earlier ShellCore worker was stopped by user instruction; ShellCore full analysis remains undone. The 34 MB static triage report is separate and does not use Ghidra's decompiler.
 
-ShellCore worker PID `84236` is alive, but its progress remains `launched`, the `.gpr` is still 0 bytes, and no inventories have been exported. Check the per-project worker lock and log timestamp before attempting resume; never start a second worker against the same project.
+Ghidra 12.1.3 was verified on `build/caves/party_cave.elf` (18,744 bytes; SHA-256 `111351bdcf077d3861cfceadc150659a9e8d182070760f8cacf7bcc3850e9bb6`): import/analyze/save 21–23 s; saved-project inventory 23.9 s; deep pass 21.7 s; 4 procedures, 4 pseudocode files, 0 failures. This is a tiny-file baseline, not proof of faster large-binary analysis.
+
+Fixes confirmed in the successful run: normalized absolute workspace, .NET-compatible stream hashing, successful-import marker, `-process` uses program basename (not project name), valid Java script metadata placement, and standard serial Ghidra `DecompInterface` function loop. The serial loop replaces unverified parallel API code for the known-good path. Keep `-MaxCpu` adjustable for Ghidra analysis. Future parallel decompilation requires its own measured compatibility path.
+
+Earlier unsuccessful attempts included stale `.rep` data, script import/compile errors and wrong process target; their generated logs remain local and ignored. Never infer success from launcher exit alone: require `progress.json` terminal state and expected TSV/function files.
+
