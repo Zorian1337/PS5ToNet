@@ -91,3 +91,7 @@ The fast pass is 78x faster than stock Ghidra on the small ELF and 206x faster o
 
 Use `-FastOnly` to return only the fast report. Use `-SkipFastTriage` if a caller wants to measure or run Ghidra alone. `-Deep` still requests pseudocode; it is intentionally separate from immediate triage. Four CPUs is the current tested Ghidra default; 16 was 7% slower on the 1.45 MB input. Fast parser output and timings live under ignored local `rea-work/speed-compare/` and per-file `rea-work/<artifact>/export/fast-triage/`.
 
+### Large ShellCore fast-first verification
+
+The integrated `-FastOnly` path was run on the supplied 34,093,492-byte ShellCore ELF. Wall time was 2.541 seconds including SHA-256 and command startup; the parser stage measured 2.155 seconds. It returned 2,577 symbols, 43,420 relocations, 243,670 printable string runs, and 8,010 keyword candidates. This is a fast triage inventory only; it does not replace the stopped full Ghidra analysis or produce control flow/pseudocode.
+
