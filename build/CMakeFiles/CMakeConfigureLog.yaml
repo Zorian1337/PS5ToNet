@@ -1,0 +1,279 @@
+
+---
+events:
+  -
+    kind: "message-v1"
+    backtrace:
+      - "/usr/share/cmake-3.31/Modules/CMakeDetermineSystem.cmake:200 (message)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      The target system is: FreeBSD - 9 - x86_64
+      The host system is: Linux - 6.18.33.2-microsoft-standard-WSL2 - x86_64
+  -
+    kind: "message-v1"
+    backtrace:
+      - "/usr/share/cmake-3.31/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
+      - "/usr/share/cmake-3.31/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
+      - "/usr/share/cmake-3.31/Modules/CMakeDetermineCCompiler.cmake:123 (CMAKE_DETERMINE_COMPILER_ID)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Compiling the C compiler identification source file "CMakeCCompilerId.c" succeeded.
+      Compiler: /opt/ps5-payload-sdk/bin/prospero-clang 
+      Build flags: 
+      Id flags:  
+      
+      The output was:
+      0
+      
+      
+      Compilation of the C compiler identification source "CMakeCCompilerId.c" produced "a.out"
+      
+      The C compiler identification is Clang, found in:
+        /mnt/f/tools/PS5ToNet/build/CMakeFiles/3.31.6/CompilerIdC/a.out
+      
+  -
+    kind: "message-v1"
+    backtrace:
+      - "/usr/share/cmake-3.31/Modules/CMakeDetermineCompilerId.cmake:17 (message)"
+      - "/usr/share/cmake-3.31/Modules/CMakeDetermineCompilerId.cmake:64 (__determine_compiler_id_test)"
+      - "/usr/share/cmake-3.31/Modules/CMakeDetermineCXXCompiler.cmake:126 (CMAKE_DETERMINE_COMPILER_ID)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Compiling the CXX compiler identification source file "CMakeCXXCompilerId.cpp" succeeded.
+      Compiler: /opt/ps5-payload-sdk/bin/prospero-clang++ 
+      Build flags: 
+      Id flags:  
+      
+      The output was:
+      0
+      
+      
+      Compilation of the CXX compiler identification source "CMakeCXXCompilerId.cpp" produced "a.out"
+      
+      The CXX compiler identification is Clang, found in:
+        /mnt/f/tools/PS5ToNet/build/CMakeFiles/3.31.6/CompilerIdCXX/a.out
+      
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "/usr/share/cmake-3.31/Modules/CMakeDetermineCompilerABI.cmake:74 (try_compile)"
+      - "/usr/share/cmake-3.31/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    checks:
+      - "Detecting C compiler ABI info"
+    directories:
+      source: "/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-JzTB1V"
+      binary: "/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-JzTB1V"
+    cmakeVariables:
+      CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS: "CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS-NOTFOUND"
+      CMAKE_C_FLAGS: ""
+      CMAKE_C_FLAGS_DEBUG: "-g"
+      CMAKE_EXE_LINKER_FLAGS: ""
+      CMAKE_POSITION_INDEPENDENT_CODE: "ON"
+      CMAKE_SYSROOT: "/opt/ps5-payload-sdk/toolchain/../target"
+    buildResult:
+      variable: "CMAKE_C_ABI_COMPILED"
+      cached: true
+      stdout: |
+        Change Dir: '/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-JzTB1V'
+        
+        Run Build Command(s): /usr/bin/ninja -v cmTC_87be4
+        [1/2] /opt/ps5-payload-sdk/bin/prospero-clang --sysroot=/opt/ps5-payload-sdk/toolchain/../target   -fPIE   -v -MD -MT CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o -MF CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o.d -o CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o -c /usr/share/cmake-3.31/Modules/CMakeCCompilerABI.c
+        Debian clang version 23.1.8 (++20261201073837+07d1eed783f3-1~exp1~20261201193948.103)
+        Target: x86_64-sie-ps5
+        Thread model: posix
+        InstalledDir: /usr/lib/llvm-23/bin
+         (in-process)
+         "/usr/lib/llvm-23/bin/clang" -cc1 -triple x86_64-sie-ps5 -Wnonportable-include-path-separator -Wnonportable-system-include-path -emit-obj -disable-free -clear-ast-before-backend -disable-llvm-verifier -discard-value-names -main-file-name CMakeCCompilerABI.c -mrelocation-model pic -pic-level 2 -pic-is-pie -mframe-pointer=non-leaf-no-reserve -fdenormal-fp-math=preserve-sign,preserve-sign -ffp-contract=on -fno-rounding-math -mconstructor-aliases -fno-plt -funwind-tables=2 -fno-use-init-array -fvisibility=hidden -fvisibility-global-new-delete=source -fvisibility-from-dllstorageclass -fvisibility-dllexport=protected -fvisibility-nodllstorageclass=default -fvisibility-externs-dllimport=default -fvisibility-externs-nodllstorageclass=keep -mllvm -emit-jump-table-sizes-section -target-cpu znver2 -gno-column-info -debugger-tuning=sce -debug-forward-template-params -dwarf-explicit-import -fdebug-compilation-dir=/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-JzTB1V -v -ffunction-sections -fdata-sections -fcoverage-compilation-dir=/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-JzTB1V -resource-dir /usr/lib/llvm-23/lib/clang/23 -dependency-file CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o.d -MT CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o -sys-header-deps -isysroot /opt/ps5-payload-sdk -isystem /opt/ps5-payload-sdk/target/include -internal-isystem /usr/lib/llvm-23/lib/clang/23/include -internal-externc-isystem /opt/ps5-payload-sdk/target/include -internal-externc-isystem /opt/ps5-payload-sdk/target/include_common -ferror-limit 19 -femulated-tls -fgnuc-version=4.2.1 -fdeclspec -fskip-odr-check-in-gmf -faddrsig -fdwarf2-cfi-asm -o CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o -x c /usr/share/cmake-3.31/Modules/CMakeCCompilerABI.c
+        clang -cc1 version 23.1.8 based upon LLVM 23.1.8 default target x86_64-pc-linux-gnu
+        ignoring duplicate directory "/opt/ps5-payload-sdk/target/include"
+        #include "..." search starts here:
+        #include <...> search starts here:
+         /opt/ps5-payload-sdk/target/include
+         /usr/lib/llvm-23/lib/clang/23/include
+         /opt/ps5-payload-sdk/target/include_common
+        End of search list.
+        [2/2] : && /opt/ps5-payload-sdk/bin/prospero-clang --sysroot=/opt/ps5-payload-sdk/toolchain/../target  -v CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o -o cmTC_87be4   && :
+        Debian clang version 23.1.8 (++20261201073837+07d1eed783f3-1~exp1~20261201193948.103)
+        Target: x86_64-sie-ps5
+        Thread model: posix
+        InstalledDir: /usr/lib/llvm-23/bin
+         "/opt/ps5-payload-sdk/bin/prospero-lld" -m elf_x86_64_fbsd --sysroot=/opt/ps5-payload-sdk -pie --eh-frame-hdr --hash-style=sysv --build-id=uuid --unresolved-symbols=report-all -z now -z start-stop-visibility=hidden -z rodynamic -z common-page-size=0x4000 -z max-page-size=0x4000 -z dead-reloc-in-nonalloc=.debug_*=0xffffffffffffffff -z dead-reloc-in-nonalloc=.debug_ranges=0xfffffffffffffffe -z dead-reloc-in-nonalloc=.debug_loc=0xfffffffffffffffe --default-script main.script -o cmTC_87be4 --lto=full -plugin-opt=-emit-jump-table-sizes-section -plugin-opt=mcpu=znver2 -L/opt/ps5-payload-sdk/target/lib -L/opt/ps5-payload-sdk/target/user/homebrew/lib -L/opt/ps5-payload-sdk/target/lib -L. -l:crt1.o -l:crti.o -l:crtbegin.o -lc CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o -lkernel_web -lSceLibcInternal -lSceNet -lc_stub_weak -lkernel_stub_weak -l:crtend.o -l:crtn.o
+        
+      exitCode: 0
+  -
+    kind: "message-v1"
+    backtrace:
+      - "/usr/share/cmake-3.31/Modules/CMakeDetermineCompilerABI.cmake:182 (message)"
+      - "/usr/share/cmake-3.31/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Parsed C implicit include dir info: rv=done
+        found start of include info
+        found start of implicit include info
+          add: [/opt/ps5-payload-sdk/target/include]
+          add: [/usr/lib/llvm-23/lib/clang/23/include]
+          add: [/opt/ps5-payload-sdk/target/include_common]
+        end of search list found
+        collapse include dir [/opt/ps5-payload-sdk/target/include] ==> [/opt/ps5-payload-sdk/target/include]
+        collapse include dir [/usr/lib/llvm-23/lib/clang/23/include] ==> [/usr/lib/llvm-23/lib/clang/23/include]
+        collapse include dir [/opt/ps5-payload-sdk/target/include_common] ==> [/opt/ps5-payload-sdk/target/include_common]
+        implicit include dirs: [/opt/ps5-payload-sdk/target/include;/usr/lib/llvm-23/lib/clang/23/include;/opt/ps5-payload-sdk/target/include_common]
+      
+      
+  -
+    kind: "message-v1"
+    backtrace:
+      - "/usr/share/cmake-3.31/Modules/CMakeDetermineCompilerABI.cmake:218 (message)"
+      - "/usr/share/cmake-3.31/Modules/CMakeTestCCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Parsed C implicit link information:
+        link line regex: [^( *|.*[/\\])(ld[0-9]*(\\.[a-z]+)?|CMAKE_LINK_STARTFILE-NOTFOUND|([^/\\]+-)?ld|collect2)[^/\\]*( |$)]
+        linker tool regex: [^[ 	]*(->|")?[ 	]*(([^"]*[/\\])?(ld[0-9]*(\\.[a-z]+)?))("|,| |$)]
+        ignore line: [Change Dir: '/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-JzTB1V']
+        ignore line: []
+        ignore line: [Run Build Command(s): /usr/bin/ninja -v cmTC_87be4]
+        ignore line: [[1/2] /opt/ps5-payload-sdk/bin/prospero-clang --sysroot=/opt/ps5-payload-sdk/toolchain/../target   -fPIE   -v -MD -MT CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o -MF CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o.d -o CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o -c /usr/share/cmake-3.31/Modules/CMakeCCompilerABI.c]
+        ignore line: [Debian clang version 23.1.8 (++20261201073837+07d1eed783f3-1~exp1~20261201193948.103)]
+        ignore line: [Target: x86_64-sie-ps5]
+        ignore line: [Thread model: posix]
+        ignore line: [InstalledDir: /usr/lib/llvm-23/bin]
+        ignore line: [ (in-process)]
+        ignore line: [ "/usr/lib/llvm-23/bin/clang" -cc1 -triple x86_64-sie-ps5 -Wnonportable-include-path-separator -Wnonportable-system-include-path -emit-obj -disable-free -clear-ast-before-backend -disable-llvm-verifier -discard-value-names -main-file-name CMakeCCompilerABI.c -mrelocation-model pic -pic-level 2 -pic-is-pie -mframe-pointer=non-leaf-no-reserve -fdenormal-fp-math=preserve-sign preserve-sign -ffp-contract=on -fno-rounding-math -mconstructor-aliases -fno-plt -funwind-tables=2 -fno-use-init-array -fvisibility=hidden -fvisibility-global-new-delete=source -fvisibility-from-dllstorageclass -fvisibility-dllexport=protected -fvisibility-nodllstorageclass=default -fvisibility-externs-dllimport=default -fvisibility-externs-nodllstorageclass=keep -mllvm -emit-jump-table-sizes-section -target-cpu znver2 -gno-column-info -debugger-tuning=sce -debug-forward-template-params -dwarf-explicit-import -fdebug-compilation-dir=/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-JzTB1V -v -ffunction-sections -fdata-sections -fcoverage-compilation-dir=/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-JzTB1V -resource-dir /usr/lib/llvm-23/lib/clang/23 -dependency-file CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o.d -MT CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o -sys-header-deps -isysroot /opt/ps5-payload-sdk -isystem /opt/ps5-payload-sdk/target/include -internal-isystem /usr/lib/llvm-23/lib/clang/23/include -internal-externc-isystem /opt/ps5-payload-sdk/target/include -internal-externc-isystem /opt/ps5-payload-sdk/target/include_common -ferror-limit 19 -femulated-tls -fgnuc-version=4.2.1 -fdeclspec -fskip-odr-check-in-gmf -faddrsig -fdwarf2-cfi-asm -o CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o -x c /usr/share/cmake-3.31/Modules/CMakeCCompilerABI.c]
+        ignore line: [clang -cc1 version 23.1.8 based upon LLVM 23.1.8 default target x86_64-pc-linux-gnu]
+        ignore line: [ignoring duplicate directory "/opt/ps5-payload-sdk/target/include"]
+        ignore line: [#include "..." search starts here:]
+        ignore line: [#include <...> search starts here:]
+        ignore line: [ /opt/ps5-payload-sdk/target/include]
+        ignore line: [ /usr/lib/llvm-23/lib/clang/23/include]
+        ignore line: [ /opt/ps5-payload-sdk/target/include_common]
+        ignore line: [End of search list.]
+        ignore line: [[2/2] : && /opt/ps5-payload-sdk/bin/prospero-clang --sysroot=/opt/ps5-payload-sdk/toolchain/../target  -v CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o -o cmTC_87be4   && :]
+        ignore line: [Debian clang version 23.1.8 (++20261201073837+07d1eed783f3-1~exp1~20261201193948.103)]
+        ignore line: [Target: x86_64-sie-ps5]
+        ignore line: [Thread model: posix]
+        ignore line: [InstalledDir: /usr/lib/llvm-23/bin]
+        ignore line: [ "/opt/ps5-payload-sdk/bin/prospero-lld" -m elf_x86_64_fbsd --sysroot=/opt/ps5-payload-sdk -pie --eh-frame-hdr --hash-style=sysv --build-id=uuid --unresolved-symbols=report-all -z now -z start-stop-visibility=hidden -z rodynamic -z common-page-size=0x4000 -z max-page-size=0x4000 -z dead-reloc-in-nonalloc=.debug_*=0xffffffffffffffff -z dead-reloc-in-nonalloc=.debug_ranges=0xfffffffffffffffe -z dead-reloc-in-nonalloc=.debug_loc=0xfffffffffffffffe --default-script main.script -o cmTC_87be4 --lto=full -plugin-opt=-emit-jump-table-sizes-section -plugin-opt=mcpu=znver2 -L/opt/ps5-payload-sdk/target/lib -L/opt/ps5-payload-sdk/target/user/homebrew/lib -L/opt/ps5-payload-sdk/target/lib -L. -l:crt1.o -l:crti.o -l:crtbegin.o -lc CMakeFiles/cmTC_87be4.dir/CMakeCCompilerABI.c.o -lkernel_web -lSceLibcInternal -lSceNet -lc_stub_weak -lkernel_stub_weak -l:crtend.o -l:crtn.o]
+        ignore line: []
+        ignore line: []
+        implicit libs: []
+        implicit objs: []
+        implicit dirs: []
+        implicit fwks: []
+      
+      
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "/usr/share/cmake-3.31/Modules/CMakeDetermineCompilerABI.cmake:74 (try_compile)"
+      - "/usr/share/cmake-3.31/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    checks:
+      - "Detecting CXX compiler ABI info"
+    directories:
+      source: "/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-j41UwR"
+      binary: "/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-j41UwR"
+    cmakeVariables:
+      CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS: "CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS-NOTFOUND"
+      CMAKE_CXX_FLAGS: ""
+      CMAKE_CXX_FLAGS_DEBUG: "-g"
+      CMAKE_CXX_SCAN_FOR_MODULES: "OFF"
+      CMAKE_EXE_LINKER_FLAGS: ""
+      CMAKE_POSITION_INDEPENDENT_CODE: "ON"
+      CMAKE_SYSROOT: "/opt/ps5-payload-sdk/toolchain/../target"
+    buildResult:
+      variable: "CMAKE_CXX_ABI_COMPILED"
+      cached: true
+      stdout: |
+        Change Dir: '/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-j41UwR'
+        
+        Run Build Command(s): /usr/bin/ninja -v cmTC_ee597
+        [1/2] /opt/ps5-payload-sdk/bin/prospero-clang++ --sysroot=/opt/ps5-payload-sdk/toolchain/../target   -fPIE   -v -MD -MT CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o -MF CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o.d -o CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o -c /usr/share/cmake-3.31/Modules/CMakeCXXCompilerABI.cpp
+        Debian clang version 23.1.8 (++20261201073837+07d1eed783f3-1~exp1~20261201193948.103)
+        Target: x86_64-sie-ps5
+        Thread model: posix
+        InstalledDir: /usr/lib/llvm-23/bin
+         (in-process)
+         "/usr/lib/llvm-23/bin/clang" -cc1 -triple x86_64-sie-ps5 -Wnonportable-include-path-separator -Wnonportable-system-include-path -emit-obj -disable-free -clear-ast-before-backend -disable-llvm-verifier -discard-value-names -main-file-name CMakeCXXCompilerABI.cpp -mrelocation-model pic -pic-level 2 -pic-is-pie -mframe-pointer=non-leaf-no-reserve -fdenormal-fp-math=preserve-sign,preserve-sign -ffp-contract=on -fno-rounding-math -mconstructor-aliases -fno-plt -funwind-tables=2 -fno-use-init-array -fvisibility=hidden -fvisibility-global-new-delete=source -fvisibility-from-dllstorageclass -fvisibility-dllexport=protected -fvisibility-nodllstorageclass=default -fvisibility-externs-dllimport=default -fvisibility-externs-nodllstorageclass=keep -mllvm -emit-jump-table-sizes-section -target-cpu znver2 -gno-column-info -debugger-tuning=sce -debug-forward-template-params -dwarf-explicit-import -fdebug-compilation-dir=/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-j41UwR -v -ffunction-sections -fdata-sections -fcoverage-compilation-dir=/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-j41UwR -resource-dir /usr/lib/llvm-23/lib/clang/23 -dependency-file CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o.d -MT CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o -sys-header-deps -isysroot /opt/ps5-payload-sdk -internal-isystem /opt/ps5-payload-sdk/target/include/c++/v1 -internal-isystem /usr/lib/llvm-23/lib/clang/23/include -internal-externc-isystem /opt/ps5-payload-sdk/target/include -internal-externc-isystem /opt/ps5-payload-sdk/target/include_common -fdeprecated-macro -ferror-limit 19 -femulated-tls -fgnuc-version=4.2.1 -fdeclspec -fskip-odr-check-in-gmf -fcxx-exceptions -fexceptions -faddrsig -fdwarf2-cfi-asm -o CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o -x c++ /usr/share/cmake-3.31/Modules/CMakeCXXCompilerABI.cpp
+        clang -cc1 version 23.1.8 based upon LLVM 23.1.8 default target x86_64-pc-linux-gnu
+        #include "..." search starts here:
+        #include <...> search starts here:
+         /opt/ps5-payload-sdk/target/include/c++/v1
+         /usr/lib/llvm-23/lib/clang/23/include
+         /opt/ps5-payload-sdk/target/include
+         /opt/ps5-payload-sdk/target/include_common
+        End of search list.
+        [2/2] : && /opt/ps5-payload-sdk/bin/prospero-clang++ --sysroot=/opt/ps5-payload-sdk/toolchain/../target  -v CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o -o cmTC_ee597   && :
+        Debian clang version 23.1.8 (++20261201073837+07d1eed783f3-1~exp1~20261201193948.103)
+        Target: x86_64-sie-ps5
+        Thread model: posix
+        InstalledDir: /usr/lib/llvm-23/bin
+         "/opt/ps5-payload-sdk/bin/prospero-lld" -m elf_x86_64_fbsd --sysroot=/opt/ps5-payload-sdk -pie --eh-frame-hdr --hash-style=sysv --build-id=uuid --unresolved-symbols=report-all -z now -z start-stop-visibility=hidden -z rodynamic -z common-page-size=0x4000 -z max-page-size=0x4000 -z dead-reloc-in-nonalloc=.debug_*=0xffffffffffffffff -z dead-reloc-in-nonalloc=.debug_ranges=0xfffffffffffffffe -z dead-reloc-in-nonalloc=.debug_loc=0xfffffffffffffffe --default-script main.script -o cmTC_ee597 --lto=full -plugin-opt=-emit-jump-table-sizes-section -plugin-opt=mcpu=znver2 -L/opt/ps5-payload-sdk/target/lib -L/opt/ps5-payload-sdk/target/user/homebrew/lib -L/opt/ps5-payload-sdk/target/lib -L. -l:crt1.o -l:crti.o -l:crtbegin.o -lunwind -lc++abi -lc++ -lc CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o -lkernel_web -lSceLibcInternal -lSceNet -lc_stub_weak -lkernel_stub_weak -l:crtend.o -l:crtn.o
+        
+      exitCode: 0
+  -
+    kind: "message-v1"
+    backtrace:
+      - "/usr/share/cmake-3.31/Modules/CMakeDetermineCompilerABI.cmake:182 (message)"
+      - "/usr/share/cmake-3.31/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Parsed CXX implicit include dir info: rv=done
+        found start of include info
+        found start of implicit include info
+          add: [/opt/ps5-payload-sdk/target/include/c++/v1]
+          add: [/usr/lib/llvm-23/lib/clang/23/include]
+          add: [/opt/ps5-payload-sdk/target/include]
+          add: [/opt/ps5-payload-sdk/target/include_common]
+        end of search list found
+        collapse include dir [/opt/ps5-payload-sdk/target/include/c++/v1] ==> [/opt/ps5-payload-sdk/target/include/c++/v1]
+        collapse include dir [/usr/lib/llvm-23/lib/clang/23/include] ==> [/usr/lib/llvm-23/lib/clang/23/include]
+        collapse include dir [/opt/ps5-payload-sdk/target/include] ==> [/opt/ps5-payload-sdk/target/include]
+        collapse include dir [/opt/ps5-payload-sdk/target/include_common] ==> [/opt/ps5-payload-sdk/target/include_common]
+        implicit include dirs: [/opt/ps5-payload-sdk/target/include/c++/v1;/usr/lib/llvm-23/lib/clang/23/include;/opt/ps5-payload-sdk/target/include;/opt/ps5-payload-sdk/target/include_common]
+      
+      
+  -
+    kind: "message-v1"
+    backtrace:
+      - "/usr/share/cmake-3.31/Modules/CMakeDetermineCompilerABI.cmake:218 (message)"
+      - "/usr/share/cmake-3.31/Modules/CMakeTestCXXCompiler.cmake:26 (CMAKE_DETERMINE_COMPILER_ABI)"
+      - "CMakeLists.txt:2 (project)"
+    message: |
+      Parsed CXX implicit link information:
+        link line regex: [^( *|.*[/\\])(ld[0-9]*(\\.[a-z]+)?|CMAKE_LINK_STARTFILE-NOTFOUND|([^/\\]+-)?ld|collect2)[^/\\]*( |$)]
+        linker tool regex: [^[ 	]*(->|")?[ 	]*(([^"]*[/\\])?(ld[0-9]*(\\.[a-z]+)?))("|,| |$)]
+        ignore line: [Change Dir: '/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-j41UwR']
+        ignore line: []
+        ignore line: [Run Build Command(s): /usr/bin/ninja -v cmTC_ee597]
+        ignore line: [[1/2] /opt/ps5-payload-sdk/bin/prospero-clang++ --sysroot=/opt/ps5-payload-sdk/toolchain/../target   -fPIE   -v -MD -MT CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o -MF CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o.d -o CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o -c /usr/share/cmake-3.31/Modules/CMakeCXXCompilerABI.cpp]
+        ignore line: [Debian clang version 23.1.8 (++20261201073837+07d1eed783f3-1~exp1~20261201193948.103)]
+        ignore line: [Target: x86_64-sie-ps5]
+        ignore line: [Thread model: posix]
+        ignore line: [InstalledDir: /usr/lib/llvm-23/bin]
+        ignore line: [ (in-process)]
+        ignore line: [ "/usr/lib/llvm-23/bin/clang" -cc1 -triple x86_64-sie-ps5 -Wnonportable-include-path-separator -Wnonportable-system-include-path -emit-obj -disable-free -clear-ast-before-backend -disable-llvm-verifier -discard-value-names -main-file-name CMakeCXXCompilerABI.cpp -mrelocation-model pic -pic-level 2 -pic-is-pie -mframe-pointer=non-leaf-no-reserve -fdenormal-fp-math=preserve-sign preserve-sign -ffp-contract=on -fno-rounding-math -mconstructor-aliases -fno-plt -funwind-tables=2 -fno-use-init-array -fvisibility=hidden -fvisibility-global-new-delete=source -fvisibility-from-dllstorageclass -fvisibility-dllexport=protected -fvisibility-nodllstorageclass=default -fvisibility-externs-dllimport=default -fvisibility-externs-nodllstorageclass=keep -mllvm -emit-jump-table-sizes-section -target-cpu znver2 -gno-column-info -debugger-tuning=sce -debug-forward-template-params -dwarf-explicit-import -fdebug-compilation-dir=/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-j41UwR -v -ffunction-sections -fdata-sections -fcoverage-compilation-dir=/mnt/f/tools/PS5ToNet/build/CMakeFiles/CMakeScratch/TryCompile-j41UwR -resource-dir /usr/lib/llvm-23/lib/clang/23 -dependency-file CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o.d -MT CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o -sys-header-deps -isysroot /opt/ps5-payload-sdk -internal-isystem /opt/ps5-payload-sdk/target/include/c++/v1 -internal-isystem /usr/lib/llvm-23/lib/clang/23/include -internal-externc-isystem /opt/ps5-payload-sdk/target/include -internal-externc-isystem /opt/ps5-payload-sdk/target/include_common -fdeprecated-macro -ferror-limit 19 -femulated-tls -fgnuc-version=4.2.1 -fdeclspec -fskip-odr-check-in-gmf -fcxx-exceptions -fexceptions -faddrsig -fdwarf2-cfi-asm -o CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o -x c++ /usr/share/cmake-3.31/Modules/CMakeCXXCompilerABI.cpp]
+        ignore line: [clang -cc1 version 23.1.8 based upon LLVM 23.1.8 default target x86_64-pc-linux-gnu]
+        ignore line: [#include "..." search starts here:]
+        ignore line: [#include <...> search starts here:]
+        ignore line: [ /opt/ps5-payload-sdk/target/include/c++/v1]
+        ignore line: [ /usr/lib/llvm-23/lib/clang/23/include]
+        ignore line: [ /opt/ps5-payload-sdk/target/include]
+        ignore line: [ /opt/ps5-payload-sdk/target/include_common]
+        ignore line: [End of search list.]
+        ignore line: [[2/2] : && /opt/ps5-payload-sdk/bin/prospero-clang++ --sysroot=/opt/ps5-payload-sdk/toolchain/../target  -v CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o -o cmTC_ee597   && :]
+        ignore line: [Debian clang version 23.1.8 (++20261201073837+07d1eed783f3-1~exp1~20261201193948.103)]
+        ignore line: [Target: x86_64-sie-ps5]
+        ignore line: [Thread model: posix]
+        ignore line: [InstalledDir: /usr/lib/llvm-23/bin]
+        ignore line: [ "/opt/ps5-payload-sdk/bin/prospero-lld" -m elf_x86_64_fbsd --sysroot=/opt/ps5-payload-sdk -pie --eh-frame-hdr --hash-style=sysv --build-id=uuid --unresolved-symbols=report-all -z now -z start-stop-visibility=hidden -z rodynamic -z common-page-size=0x4000 -z max-page-size=0x4000 -z dead-reloc-in-nonalloc=.debug_*=0xffffffffffffffff -z dead-reloc-in-nonalloc=.debug_ranges=0xfffffffffffffffe -z dead-reloc-in-nonalloc=.debug_loc=0xfffffffffffffffe --default-script main.script -o cmTC_ee597 --lto=full -plugin-opt=-emit-jump-table-sizes-section -plugin-opt=mcpu=znver2 -L/opt/ps5-payload-sdk/target/lib -L/opt/ps5-payload-sdk/target/user/homebrew/lib -L/opt/ps5-payload-sdk/target/lib -L. -l:crt1.o -l:crti.o -l:crtbegin.o -lunwind -lc++abi -lc++ -lc CMakeFiles/cmTC_ee597.dir/CMakeCXXCompilerABI.cpp.o -lkernel_web -lSceLibcInternal -lSceNet -lc_stub_weak -lkernel_stub_weak -l:crtend.o -l:crtn.o]
+        ignore line: []
+        ignore line: []
+        implicit libs: []
+        implicit objs: []
+        implicit dirs: []
+        implicit fwks: []
+      
+      
+...

@@ -1,0 +1,16 @@
+# ninja log v6
+74	906	1796530611352572100	build.ninja	487d21d78796245c
+167	3340	1796530518060616000	CMakeFiles/ps5_udpvoice.dir/src/log.cpp.o	a7b4b0b58d1bc635
+51	3032	1796528633216979300	caves/caves_embed.hpp	7318a5ec90f21717
+207	954	1796530518102158300	CMakeFiles/ps5_udpvoice.dir/src/kmem_lock.c.o	b465e845aab3d22e
+191	5975	1796530518086138600	CMakeFiles/ps5_udpvoice.dir/src/ps5_audio.cpp.o	1a9434c39e3c6d6f
+144	1068	1796530540505502900	ps5_udpvoice	207b1a826a8ca038
+51	3032	1796528633216979300	/mnt/f/tools/PS5ToNet/build/caves/caves_embed.hpp	7318a5ec90f21717
+172	4566	1796530518066616600	CMakeFiles/ps5_udpvoice.dir/src/audio_dsp.cpp.o	65439159e03d2267
+156	5862	1796530518048972200	CMakeFiles/ps5_udpvoice.dir/src/main.cpp.o	9d520d5f106dfd7d
+161	5174	1796530518055118800	CMakeFiles/ps5_udpvoice.dir/src/config.cpp.o	8821de5d1eb7a82a
+178	5186	1796530518073115100	CMakeFiles/ps5_udpvoice.dir/src/udpvoice_proto.cpp.o	347f5d6d6d5ce81c
+184	5676	1796530518079615400	CMakeFiles/ps5_udpvoice.dir/src/udp_client.cpp.o	a6132dad9d8b1dac
+199	4737	1796530518095156800	CMakeFiles/ps5_udpvoice.dir/src/party_unlock.cpp.o	7b36fc207743e980
+84	940	1796530611352572100	build.ninja	487d21d78796245c
+172	2180	1796530611597712500	ps5_udpvoice.elf	f9d2b5973e5251a9
