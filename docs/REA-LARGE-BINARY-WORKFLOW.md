@@ -112,3 +112,8 @@ For any binary, after the persistent Ghidra exports, use REA for the question-sp
 5. Keep runtime probes read-only and bounded. Any future memory mutation needs exact structure/version evidence, a narrow reversible change, guaranteed restoration/readback, isolated account/console and explicit user authorization.
 
 The project's immediate integration target is the existing Sony/Game Base surface with the user's custom backend. Static names and decompiler output are leads, not protocol specifications or proof that a global PSN endpoint can be replaced.
+
+
+### Current worker observation
+
+ShellCore worker PID `84236` is alive, but its progress remains `launched`, the `.gpr` is still 0 bytes, and no inventories have been exported. Check the per-project worker lock and log timestamp before attempting resume; never start a second worker against the same project.
