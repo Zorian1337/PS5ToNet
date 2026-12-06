@@ -139,7 +139,7 @@ The earlier ShellCore worker was stopped by user instruction; ShellCore full ana
 
 Ghidra 12.1.3 was verified on `build/caves/party_cave.elf` (18,744 bytes; SHA-256 `111351bdcf077d3861cfceadc150659a9e8d182070760f8cacf7bcc3850e9bb6`): import/analyze/save 21–23 s; saved-project inventory 23.9 s; deep pass 21.7 s; 4 procedures, 4 pseudocode files, 0 failures. This is a tiny-file baseline, not proof of faster large-binary analysis.
 
-Fixes confirmed in the successful run: normalized absolute workspace, .NET-compatible stream hashing, successful-import marker, `-process` uses program basename (not project name), valid Java script metadata placement, and standard serial Ghidra `DecompInterface` function loop. The serial loop replaces unverified parallel API code for the known-good path. Keep `-MaxCpu` adjustable for Ghidra analysis. Future parallel decompilation requires its own measured compatibility path.
+Fixes confirmed in the successful run: normalized absolute workspace, .NET-compatible stream hashing, successful-import marker, `-process` uses the imported program basename, valid Java script metadata placement, and atomic output/checkpoints. Deep mode now uses Ghidra's supported `ParallelDecompiler` for larger function sets and serial processing for small sets; see the measured large-file comparison in `docs/REA-MULTIIMPORT-PERFORMANCE.md`. The `-MaxCpu` setting bounds analysis and decompiler workers. Function output is byte-identical in the measured 3,381-function serial/parallel comparison.
 
 Earlier unsuccessful attempts included stale `.rep` data, script import/compile errors and wrong process target; their generated logs remain local and ignored. Never infer success from launcher exit alone: require `progress.json` terminal state and expected TSV/function files.
 
@@ -185,4 +185,3 @@ Full per-binary Ghidra speedup is not established. On the 1.45 MB ELF, stock imp
 Across two small ELFs, bounded batch `MaxParallel 2` completed both inventories in 65.69 s, versus 75.72 s with `MaxParallel 1` (13.2% more throughput in one run). Both outputs reached inventory-complete. The batch manifest initialization and completion-state handling were fixed during this measurement. Continue using bounded concurrency and measure on the analysis host.
 
 Fast triage is the measured speed improvement to first evidence: 0.245 s for the small ELF, 0.432 s for the 1.45 MB ELF, 0.569 s for a 360 KB PE, and 2.541 s end-to-end for 34 MB ShellCore. It returns format/strings and, for ELF, symbols/relocations, but no call graph or pseudocode. The full Ghidra speed objective remains active; do not describe these triage timings as full-analysis speedups.
-
