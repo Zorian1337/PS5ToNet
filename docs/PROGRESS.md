@@ -2,6 +2,14 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — SessionService analysis and snapshot
+- Task: Continue the smallest-first REA queue with `more/Sce.Vsh.Np.SessionService.dll.sprx` (70,972 bytes).
+- Status: Complete static pass: 123 defined strings, 41 procedures and successful decompilation of all 38 non-external procedures. Reviewed session/player/party identifiers, API-like join/invitation names, data labels, xrefs and the one small opaque field-copy helper. Details and limits: docs/notes/2026-12-06-rea-session-service-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `45ece73e145c2c80f3df2ccf5a4a28c344157791d11a11f0c690d6c18a18c9ad`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Finding: Strings imply player/party session lookup, join request, invitations and JSON session metadata. Named APIs have no native xrefs in the observed analysis; most native code is opaque indirect dispatch. The ELF wrapper is not accepted by managed PE/CLI inspection. No endpoint, authentication flow, serialized wire contract or remote behavior was recovered.
+- Snapshot: `rea-snapshots/more-SessionService-12.20.rea`; previous close response was client-truncated, but the session was closed and the snapshot successfully reloaded against the same SHA. Inventory and retained analysis confirmed.
+- Next: `libSceNpGameIntent.sprx` (71,136 bytes), string-first.
+
 ## 2026-12-06 — VoiceMsg wrapper analysis and snapshot
 - Task: Continue the smallest-first REA queue with `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` (70,640 bytes).
 - Status: Complete static pass: 161 defined strings, 37 procedures, 34 non-external decompilations; reviewed record/play/stop and mic-audio API names, task/error vocabulary, and native indirection boundaries. Details and limitations: docs/notes/2026-12-06-rea-voice-message-wrapper-analysis.md.
