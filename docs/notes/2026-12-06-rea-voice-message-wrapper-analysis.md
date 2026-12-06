@@ -23,7 +23,7 @@ This is a Shell UI voice-message wrapper surface. Its strings name Sony voice-me
 
 ## Named API and data vocabulary
 
-The string table includes these P/Invoke-style pairs:
+The string table includes these P/Invoke-style name pairs. Their association is inferred by naming convention; the rejected managed-container analysis means exact metadata binding was not verified:
 
 | Managed/import name | Native/API name |
 |---|---|
@@ -43,7 +43,7 @@ The task vocabulary lists `RECORD`, `PLAY`, `ENTIRETY`, `RECORD_PROGRESS`, and `
 ## Native procedure observations
 
 - Ghidra reports 37 total procedures: loader/runtime scaffolding, opaque generated symbols, indirect-call wrappers, and three external/import entries.
-- Twenty-five small in-image wrappers span `0x14b0`–`0x1750) at `0x1c)-byte intervals. Each decompiles to one unresolved indirect call through consecutive global slots beginning at `DAT_0000c408) and advancing by eight bytes. Example wrapper at `0x14b0): `ev_3ee0ed66df1e2fb0d8bd07c550f4fd8fb34c8e8cc9fda43f27d08ed9a524bd07`.
+- Twenty-five small in-image wrappers span `0x14b0`–`0x1750` at `0x1c`-byte intervals. Each decompiles to one unresolved indirect call through consecutive global slots beginning at `DAT_0000c408` and advancing by eight bytes. Example wrapper at `0x14b0`: `ev_3ee0ed66df1e2fb0d8bd07c550f4fd8fb34c8e8cc9fda43f27d08ed9a524bd07`.
 - `_DT_INIT` at `0x10` is ELF initializer-array iteration; `_DT_FINI` at `0x17a0` uses a guard and calls an unresolved trampoline. These do not identify voice-message operation bodies.
 - `FUN_000000e0` checks a global byte and calls `FUN_00000100`; that routine invokes an unresolved pointer at `DAT_0000c2f0`. This is startup/dispatch scaffolding, not a mapped voice API.
 - The named operation strings live in metadata/data, without Ghidra native xrefs. Do not map any opaque wrapper slot to a named operation based on table order or nearby strings.
