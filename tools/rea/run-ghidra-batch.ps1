@@ -7,6 +7,9 @@ param(
     [string]$GhidraSupport = 'D:\ghildra\ghidra_12.1.3_PUBLIC\support',
     [string]$Workspace,
     [ValidateRange(1,8)][int]$MaxParallel = 2,
+    [ValidateRange(1,64)][int]$MaxCpu = 4,
+    [switch]$Deep,
+    [switch]$IncludeAllFiles,
     [switch]$Status,
     [switch]$Worker
 )
@@ -23,6 +26,12 @@ function Save-Manifest($Data, [string]$Path) {
     Move-Item -LiteralPath $temp -Destination $Path -Force
 }
 
+function Get-CandidateFiles([string]$Directory) {
+    $all = Get-ChildItem -LiteralPath $Directory -File -Recurse
+    if ($IncludeAllFiles) { return $all }
+    return $all | Where-Object { $_.Extension -match '^\.(elf|sprx|prx|bin|exe|dll|so|dylib|o|ko|a|lib|sys|drv|axf|out|macho|wasm|dex|class|rom)$' }
+}
+
 if ($Status) {
     if (-not $ManifestPath) { throw '-Status requires -ManifestPath.' }
     Get-Content -Raw -LiteralPath $ManifestPath
@@ -33,6 +42,8 @@ if (-not $Worker) {
     if ($ResumeManifest) {
         $ManifestPath = (Resolve-Path -LiteralPath $ResumeManifest).Path
         $manifest = Get-Content -Raw -LiteralPath $ManifestPath | ConvertFrom-Json
+        if ($PSBoundParameters.ContainsKey('MaxCpu') -or -not $manifest.max_cpu) { $manifest.max_cpu = $MaxCpu }
+        if ($PSBoundParameters.ContainsKey('Deep') -or $null -eq $manifest.deep) { $manifest.deep = [bool]$Deep }
         if ($manifest.manager_pid -and (Get-Process -Id ([int]$manifest.manager_pid) -ErrorAction SilentlyContinue)) {
             [pscustomobject]@{ status='already-running'; manager_pid=$manifest.manager_pid; manifest=$ManifestPath } | ConvertTo-Json
             exit 0
@@ -48,6 +59,8 @@ if (-not $Worker) {
             elseif ($item.status -eq 'resume-ready') { $item.status = 'queued' }
         }
         $manifest.max_parallel = $MaxParallel
+        if ($PSBoundParameters.ContainsKey('MaxCpu') -or -not $manifest.max_cpu) { $manifest.max_cpu = $MaxCpu }
+        if ($PSBoundParameters.ContainsKey('Deep') -or $null -eq $manifest.deep) { $manifest.deep = [bool]$Deep }
         $manifest.state = 'queued'
         Save-Manifest $manifest $ManifestPath
     }
@@ -57,13 +70,13 @@ if (-not $Worker) {
             $resolved = Resolve-Path -LiteralPath $inputPath
             foreach ($entry in $resolved) {
                 if (Test-Path -LiteralPath $entry.Path -PathType Container) {
-                    Get-ChildItem -LiteralPath $entry.Path -File -Recurse | Where-Object { $_.Extension -match '^\.(elf|sprx|prx|bin|exe|dll|so|dylib|o|ko)$' } | ForEach-Object { $files.Add($_.FullName) }
+                    Get-CandidateFiles $entry.Path | ForEach-Object { $files.Add($_.FullName) }
                 } else { $files.Add($entry.Path) }
             }
         }
         if ($InputDirectory) {
             $directory = (Resolve-Path -LiteralPath $InputDirectory).Path
-            Get-ChildItem -LiteralPath $directory -File -Recurse | Where-Object { $_.Extension -match '^\.(elf|sprx|prx|bin|exe|dll|so|dylib|o|ko)$' } | ForEach-Object { $files.Add($_.FullName) }
+            Get-CandidateFiles $directory | ForEach-Object { $files.Add($_.FullName) }
         }
         if ($files.Count -eq 0) { throw 'Provide -InputPaths and/or -InputDirectory with supported executable files.' }
         $items = [Collections.Generic.List[object]]::new()
@@ -82,13 +95,14 @@ if (-not $Worker) {
         New-Item -ItemType Directory -Force -Path $batchDir | Out-Null
         $batchId = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
         $ManifestPath = Join-Path $batchDir ($batchId + '.json')
-        $manifest = [pscustomobject]@{ schema=1; batch_id=$batchId; created=(Get-Date).ToString('o'); state='queued'; max_parallel=$MaxParallel; workspace=$Workspace; ghidra_support=$GhidraSupport; items=@($items.ToArray()) }
+        $manifest = [pscustomobject]@{ schema=1; batch_id=$batchId; created=(Get-Date).ToString('o'); state='queued'; max_parallel=$MaxParallel; max_cpu=$MaxCpu; deep=[bool]$Deep; workspace=$Workspace; ghidra_support=$GhidraSupport; items=@($items.ToArray()) }
         Save-Manifest $manifest $ManifestPath
     }
 
     $outLog = $ManifestPath + '.stdout.log'
     $errLog = $ManifestPath + '.stderr.log'
-    $arguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$($MyInvocation.MyCommand.Path)`"",'-Worker','-ManifestPath',"`"$ManifestPath`"",'-Workspace',"`"$Workspace`"",'-GhidraSupport',"`"$GhidraSupport`"",'-MaxParallel',"$MaxParallel")
+    $arguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$($MyInvocation.MyCommand.Path)`"",'-Worker','-ManifestPath',"`"$ManifestPath`"",'-Workspace',"`"$Workspace`"",'-GhidraSupport',"`"$GhidraSupport`"",'-MaxParallel',"$MaxParallel",'-MaxCpu',"$MaxCpu")
+    if ($Deep) { $arguments += '-Deep' }
     $manager = Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $outLog -RedirectStandardError $errLog
     $manifest.manager_pid = $manager.Id
     $manifest.state = 'running'
@@ -119,10 +133,13 @@ try {
         foreach ($item in $manifest.items) {
             if ($active -ge [int]$manifest.max_parallel) { break }
             if ($item.status -ne 'queued') { continue }
-            $launchText = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $singleRunner -BinaryPath $item.path -GhidraSupport $manifest.ghidra_support -Workspace $manifest.workspace 2>&1 | Out-String
+            $runnerArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$singleRunner,'-BinaryPath',$item.path,'-GhidraSupport',$manifest.ghidra_support,'-Workspace',$manifest.workspace,'-MaxCpu',[string]$manifest.max_cpu)
+            if ($manifest.deep) { $runnerArgs += '-Deep' }
+            $launchText = & powershell.exe @runnerArgs 2>&1 | Out-String
             try { $launch = $launchText | ConvertFrom-Json }
             catch { $item.status='needs-attention'; $item.last_state=$launchText; continue }
             if ($launch.status -eq 'already-complete') { $item.status='complete'; continue }
+            if ($launch.status -eq 'already-inventory-complete') { $item.status='inventory-complete'; continue }
             if ($launch.pid) {
                 $item.worker_pid = [int]$launch.pid
                 $item.status = 'running'
@@ -144,3 +161,4 @@ try {
 } finally {
     if ($lockStream) { $lockStream.Dispose() }
 }
+
