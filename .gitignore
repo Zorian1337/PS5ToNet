@@ -1,0 +1,4 @@
+# Local reverse-engineering state and generated artifacts; publish redacted notes only.
+/rea-snapshots/
+/rea-work/
+
