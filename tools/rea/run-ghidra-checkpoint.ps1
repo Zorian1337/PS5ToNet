@@ -4,6 +4,7 @@ param(
     [string]$GhidraSupport = 'D:\ghildra\ghidra_12.1.3_PUBLIC\support',
     [string]$Workspace,
     [ValidateRange(1,64)][int]$MaxCpu = 4,
+    [ValidateSet('auto','serial','parallel')][string]$DecompileStrategy = 'auto',
     [switch]$Deep,
     [switch]$SkipFastTriage,
     [switch]$FastOnly,
@@ -21,6 +22,7 @@ $scriptPath = Join-Path $scriptDirectory 'ExportReaCheckpoint.java'
 if (-not (Test-Path -LiteralPath $analyzeHeadless)) { throw "Ghidra headless launcher not found: $analyzeHeadless" }
 if (-not (Test-Path -LiteralPath $scriptPath)) { throw "Ghidra export script not found: $scriptPath" }
 if ($FastOnly -and $SkipFastTriage) { throw '-FastOnly cannot be combined with -SkipFastTriage.' }
+$analysisProfile = 'full'
 $stream = [IO.File]::OpenRead($BinaryPath)
 $shaProvider = [Security.Cryptography.SHA256]::Create()
 try { $hash = [BitConverter]::ToString($shaProvider.ComputeHash($stream)).Replace('-', '').ToLowerInvariant() } finally { $stream.Dispose(); $shaProvider.Dispose() }
@@ -88,9 +90,11 @@ if (-not $Worker) {
         [pscustomobject]@{ status='fast-triage-complete'; sha256=$hash; input=$BinaryPath; triage=$triageSummary; summary=$summary } | ConvertTo-Json -Depth 6
         exit 0
     }
+    Set-Content -LiteralPath (Join-Path $root 'analysis-profile.txt') -Value $analysisProfile -NoNewline
     $state = if (Test-Path -LiteralPath $completeMarker) { (Get-Content -Raw -LiteralPath $completeMarker | ConvertFrom-Json).state } else { 'queued' }
     Set-Content -LiteralPath $completeMarker -Value (@{ state='launching'; previous_state=$state; input_sha256=$hash; input=$BinaryPath; started=(Get-Date).ToString('o') } | ConvertTo-Json) -NoNewline
     $workerArguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$($PSCommandPath)`"",'-Worker','-BinaryPath',"`"$BinaryPath`"",'-GhidraSupport',"`"$GhidraSupport`"",'-Workspace',"`"$Workspace`"",'-MaxCpu',"$MaxCpu")
+    $workerArguments += @('-DecompileStrategy',$DecompileStrategy)
     if ($Deep) { $workerArguments += '-Deep' }
     $workerOut = Join-Path $logDir ($projectName + '.launcher.stdout.log')
     $workerErr = Join-Path $logDir ($projectName + '.launcher.stderr.log')
@@ -119,7 +123,9 @@ if (Test-Path -LiteralPath $importMarker) {
     $mode = @('-import', $BinaryPath)
 }
 $exportMode = if ($Deep) { 'deep' } else { 'inventory' }
-$ghidraArgs = @($projectDir,$projectName) + $mode + @('-max-cpu',"$MaxCpu",'-scriptPath',$scriptDirectory,'-postScript','ExportReaCheckpoint.java',$root,$hash,$exportMode)
+$ghidraArgs = @($projectDir,$projectName) + $mode + @('-max-cpu',"$MaxCpu",'-scriptPath',$scriptDirectory)
+$ghidraArgs += @('-preScript','SetAnalysisProfile.java',$analysisProfile)
+$ghidraArgs += @('-postScript','ExportReaCheckpoint.java',$root,$hash,$exportMode,"$MaxCpu",$DecompileStrategy)
 "[$(Get-Date -Format o)] START sha256=$hash mode=$($mode[0]) input=$BinaryPath" | Add-Content -LiteralPath $log
 $oldUserProfile = $env:USERPROFILE
 $oldAppData = $env:APPDATA
@@ -150,4 +156,3 @@ exit $exitCode
 } finally {
     if ($lockStream) { $lockStream.Dispose() }
 }
-
