@@ -53,6 +53,7 @@ if (-not $Worker) {
                 $progressPath = Join-Path $item.output 'progress.json'
                 $state = if (Test-Path -LiteralPath $progressPath) { (Get-Content -Raw -LiteralPath $progressPath | ConvertFrom-Json).state } else { 'no-checkpoint' }
                 if ($state -in @('complete','complete-with-failures')) { $item.status = $state }
+                elseif ($state -eq 'inventory-complete' -and -not $manifest.deep) { $item.status = 'inventory-complete' }
                 else { $item.status = 'queued'; $item.last_state = $state }
                 $item.worker_pid = $null
             }
@@ -95,7 +96,7 @@ if (-not $Worker) {
         New-Item -ItemType Directory -Force -Path $batchDir | Out-Null
         $batchId = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
         $ManifestPath = Join-Path $batchDir ($batchId + '.json')
-        $manifest = [pscustomobject]@{ schema=1; batch_id=$batchId; created=(Get-Date).ToString('o'); state='queued'; max_parallel=$MaxParallel; max_cpu=$MaxCpu; deep=[bool]$Deep; workspace=$Workspace; ghidra_support=$GhidraSupport; items=@($items.ToArray()) }
+        $manifest = [pscustomobject]@{ schema=1; batch_id=$batchId; created=(Get-Date).ToString('o'); state='queued'; manager_pid=$null; max_parallel=$MaxParallel; max_cpu=$MaxCpu; deep=[bool]$Deep; workspace=$Workspace; ghidra_support=$GhidraSupport; items=@($items.ToArray()) }
         Save-Manifest $manifest $ManifestPath
     }
 
@@ -126,6 +127,7 @@ try {
             $progressPath = Join-Path $item.output 'progress.json'
             $state = if (Test-Path -LiteralPath $progressPath) { (Get-Content -Raw -LiteralPath $progressPath | ConvertFrom-Json).state } else { 'no-checkpoint' }
             if ($state -in @('complete','complete-with-failures')) { $item.status = $state }
+            elseif ($state -eq 'inventory-complete' -and -not $manifest.deep) { $item.status = 'inventory-complete' }
             else { $item.status = 'resume-ready'; $item.last_state = $state }
             $item.worker_pid = $null
         }
