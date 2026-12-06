@@ -1,66 +1,47 @@
-# Research: replacing Sony services vs building an independent party network
+# Research: custom backend for Sony Game Base features
 
-**Date:** 2026-12-05  
-**Status:** Initial architecture research; source and console validation remain open.  
-**Scope:** Messaging and voice parties for homebrew users when PSN is unavailable. This note does not propose impersonating PSN, bypassing Sony authentication, or redirecting production PSN traffic.
+Date: 2026-12-05
+Status: Preliminary; implementation feasibility is not established.
 
-## Executive finding
+## Required project objective
+Use the existing PS5 Game Base / Party and messaging UI with a custom service backend. This project is not to build a separate homebrew messaging UI. The research and implementation target is server substitution or compatible service routing so Sony's existing console features communicate with our service.
 
-The practical route is to build an independent homebrew social client and server, and treat Sony Game Base as optional UI integration only where a supported external-service interface exists. Do not make “replace PSN globally” the first milestone. PSN is a broad authenticated platform (identity, friends, presence, messaging, parties, invitations, entitlements, matchmaking); a DNS redirect alone cannot reproduce its service contracts, client trust, account state, or system UI semantics.
+## What current repository code establishes
+Reviewed current main source:
+- src/party_unlock.cpp hooks Party Daemon and Shell UI modules using firmware-specific offsets and installs caves. It writes the strings ps5_udpvoice and Bearer into injected context and intercepts Discord-oriented join/token/accessor paths. This confirms the repository is already experimenting with native UI integration. It does not prove a custom server is accepted by the native Sony PSN Party or messaging protocols.
+- caves/party_cave.c and caves/shellui_cave.c must be traced alongside the source to identify which values/callbacks are rewritten, what requests remain directed to Discord/Sony, and where tokens/URLs enter the flow.
+- src/main.cpp starts the custom UDP client after the hook reports a party join. src/udp_client.cpp currently accepts only IPv4 literals, generates deterministic peer IDs, and sends Syn/Ready/Join without waiting for replies. This is a custom media/control prototype, not yet a server implementing native Sony service contracts.
+- src/udpvoice_proto.hpp describes the UDPVoice packet layout and actions. It is not evidence that Sony's Game Base protocol uses this format or that an existing UDPVoice deployment can serve native UI.
+- src/ps5_audio.cpp requests 48 kHz audio in/out, but game-foreground routing and supported firmware behavior remain unverified.
 
-Omega is a concrete PS5 precedent for the independent-service model: a native homebrew client speaks HTTPS to a self-hostable server, supports user-created server selection, and implements accounts/social features, messages, parties, and voice itself. Its docs describe bearer sessions, PostgreSQL-backed API, party signaling, and voice delivery. This is much closer to the requested offline/custom-server outcome than emulating the full Sony platform.
+## Key technical conclusion
+There are two separate compatibility targets that must not be conflated:
+1. **Native UI integration:** make the existing Game Base controls display and invoke the intended party/messaging flows.
+2. **Backend protocol compatibility:** provide the services, identity/session semantics, request formats, and real-time voice behavior those native flows expect.
 
-## What the current repository actually does
+A successful UI hook alone does not supply a backend. A server that understands UDPVoice alone does not make native PS5 Game Base use it. The research must trace the boundary between these layers and identify exactly which calls can be routed/configured versus which are hard-coded or authenticated by Sony-managed services.
 
-Reviewed current `main` source on 2026-12-05:
-- `src/party_unlock.cpp` locates/hook-patches Party Daemon and Shell UI modules at firmware offsets and writes a synthetic token label (`ps5_udpvoice`, type `Bearer`) into injected caves. This is an experimental system-integration shim, not evidence of a documented Sony custom-server API.
-- `src/udp_client.cpp` uses UDP to one configured endpoint, accepts only IPv4 literals via `inet_pton`, generates a deterministic peer ID, starts a receive worker, then sends Syn, Ready, and Join without waiting for server responses.
-- `src/udpvoice_proto.hpp` defines a 78-byte UDPVoice header and actions including Syn/Ack/Ready/Join/Leave/Ping/Pong/Voice. It also has chat/voice JSON helpers, but these declarations do not establish that the deployed server supports text messages or relays voice.
-- `src/ps5_audio.cpp` attempts 48 kHz audio input/output. Current code is not proof the APIs work during foreground gameplay or route to the expected devices.
-- `src/main.cpp` starts the custom UDP client after the party-joined hook reports a join. Its default app flow therefore depends on that experimental Party UI hook rather than presenting a standalone friends/rooms UI.
+## Public evidence reviewed
+- ps5-discord-ng publicly documents in-memory hooks involving Shell UI, Party Daemon, and Discord components to activate the native Discord Game Base pathway on specific firmware. This is evidence that native UI hooks are technically explored in homebrew, but its target backend is Discord and its implementation does not establish a generic PSN-server replacement interface: https://github.com/geodox/ps5-discord-ng
+- The project source uses Party Daemon, DiscordAccessor, token job, and Discord join hook names/offsets. Our current source uses similar areas. This makes it the closest implementation reference for mapping native flow, but does not establish our offsets or semantics as correct: https://github.com/Zorian1337/PS5ToNet
+- Sony's public support describes PlayStation Party and Discord voice as distinct user flows; it is not a public specification for PSN internal service protocols: https://www.playstation.com/en-us/support/games/ps5-party-voice-chat/ and https://www.playstation.com/en-us/support/games/discord-voice-chat/
+- PSN replacement efforts such as Phony target older platforms and explicitly do not target PS4/PS5. This does not prove impossibility; it shows we have no identified turnkey PS5 replacement project to reuse: https://phony.network/
+- Sony's PS5 System Software License Agreement warns that modified/unpermitted system software can lead to loss of online/service access. This is a project risk to document, not a technical verdict: https://www.playstation.com/en-us/legal/ps5-ssla/
 
-These are code observations only. No SDK build, packet capture, server test, or console test was run for this note.
+## Research plan, in dependency order
+1. **Map the present native flow.** Trace the hook and both cave binaries from entry points through Party Daemon/Shell UI callbacks. For each intercepted function, record firmware, module, offset, input/output structure evidence, original behavior, replacement behavior, and confidence. Identify where server hostname, TLS, session identity, and room identifiers are selected.
+2. **Establish the actual target feature.** Determine whether the goal is native PSN Game Base party + message groups, the Discord subpanel inside Game Base, or both. The code currently targets Discord-specific paths, which may not equal Sony PSN party messaging.
+3. **Find an authorized protocol source.** Search public SDK documentation, open-source clients, and user-owned server code for documented contracts. Do not infer request schemas or authentication from function names. Record source revision and packet evidence; mark unknowns explicitly.
+4. **Prove a narrow vertical slice.** After protocol mapping, choose one non-destructive native action (e.g. listing a party/contact state) and test the route against a controlled local endpoint on an isolated test console/account. Capture client/server logs with tokens redacted. Do not test against or disrupt production Sony services.
+5. **Implement compatibility incrementally.** Only after contracts are evidenced, specify server endpoints/session lifecycle and a local test harness. Keep media protocol separate from UI signaling but expose the exact native operations the UI requires. Validate messaging before voice; validate voice codec/device routing on-console.
+6. **Expand by firmware.** Each firmware/module revision needs independent offset and behavior evidence. Include clean reboot recovery and fail-closed behavior if expected modules or prologues do not match.
 
-## Evidence from public projects
+## Immediate next tasks
+- Inspect caves/party_cave.c and caves/shellui_cave.c and produce a callback/data-flow map.
+- Compare our hook targets and behavior against the current public ps5-discord-ng source, pinned to a commit; identify which code is Discord-specific versus PlayStation-party-specific.
+- Determine from the user-owned UDPVoice server source whether its existing server can be adapted to the native request/session contract, or whether it is only a voice relay target.
+- Create a requirements matrix: native UI surface, expected operation, current hook, backend operation, evidence, firmware, status.
+- Keep all findings in docs/notes and update ROADMAP.md / PROGRESS.md on each research pass.
 
-### Independent PS5 homebrew service is feasible
-Omega’s public architecture describes an SDL2 PS5 client, HTTPS API, self-hostable Node.js/PostgreSQL backend, account sessions, sync/presence, friends, messages, party invites/chat/voice, and a server picker. Its voice design sends binary voice packets to the server and delivers them to other party members through a long-poll endpoint. The server project says it does not use Sony accounts or servers.
-- [Omega architecture](https://github.com/TheCriicom/omega-dashboard/blob/main/docs/architecture.md)
-- [Omega server guide and API](https://github.com/TheCriicom/omega-dashboard/blob/main/server/README.md)
-- [Omega client configuration and server selection](https://github.com/TheCriicom/omega-dashboard/blob/main/client/README.md)
-
-This provides a useful architecture reference, not a drop-in library or proof that its exact audio path works for this project. Review licenses before copying code; Omega is GPL-3.0-or-later.
-
-### Native Game Base integration is possible but is a fragile, third-party-specific integration
-The public ps5-discord-ng project reports in-memory hooks across Shell UI, Party Daemon, and Discord libraries to enable the native Discord pathway without PSN. This demonstrates that firmware-specific system integration exists in the homebrew scene; it does not establish a generic API for substituting arbitrary party backends or replacing Sony's global services.
-- [ps5-discord-ng project and implementation notes](https://github.com/geodox/ps5-discord-ng)
-
-Our current hooks resemble this class of integration and should be treated as firmware-specific experiments requiring exact-version review, backups/reboot recovery, and human review. Do not infer compatibility from matching function names or offsets.
-
-### Full PSN replacement is a different scale and not a PS5-ready path
-Phony explicitly targets PS3 and PS Vita, says it does not wish to target PS4/PS5, and notes that existing Sony accounts cannot be migrated. This is a useful illustration of the scope and identity separation involved, not a service this project can target as a PS5 backend.
-- [Phony FAQ](https://phony.network/)
-
-## Recommended architecture
-
-1. **Standalone app/service first.** Build a homebrew-facing friends/DMs/rooms/party UX and a backend the user can run on LAN or a public host. This gives offline/LAN operation without depending on PSN login or Sony's message/party APIs.
-2. **Separate control plane from media plane.** HTTPS control API for accounts, contacts, presence, room membership, invites, and chat; dedicated voice transport (UDP/WebRTC or another suitable real-time transport) with explicit codecs, framing, encryption, NAT traversal, and reconnect semantics. Select based on what PS5 SDK APIs can actually support.
-3. **LAN-first and user-configured endpoint.** Make server address and secure transport explicit. Support LAN-only mode and clear remote fallback. Never silently redirect general Sony domains; keep PSN and the custom service distinct.
-4. **Keep system UI integration as an optional adapter.** First prove a supported hook/API boundary for signaling and device audio. If none exists, use a standalone app, overlay, or helper UI. Do not couple server identity/session tokens to Sony or Discord internals.
-5. **Use independent accounts and security.** Separate users from PSN IDs; use secure password/session handling, TLS, rate limits, abuse controls, privacy export/deletion, minimal logs, and documented retention. Do not ask users to provide PSN credentials or tokens.
-6. **Ship in evidence-gated milestones.** Protocol contract and threat model → host simulator and server → host client/UI → PS5 SDK client → console audio/lifecycle validation → optional system UI bridge by firmware.
-
-## Decision and next research tasks
-
-**Proposed direction:** re-scope the product goal from replacing Sony's default servers to providing PS5 homebrew messaging and parties through a user-selectable independent service. Keep the existing UDPVoice server contract only if its implementation/deployment can be verified. Defer any Sony server redirection or native Game Base backend substitution.
-
-Next:
-- Obtain/identify the authoritative UDPVoice server source and revision, then compare every header field, handshake transition, peer lifecycle, and voice/chat route.
-- Define product requirement for “offline”: same-LAN server only, internet-hosted self-host, or both; document expected behavior when DNS/WAN is unavailable.
-- Compare Omega's transport, session, voice encoding, and server selection with this repository; reuse ideas, not code, until license and technical fit are reviewed.
-- Trace current party hook and cave callbacks, confirm supported firmware and recovery behavior, and investigate whether custom signaling can be integrated without impersonating Sony/Discord.
-- Verify PS5 microphone/output APIs and whether game foregrounding changes permissions/routing on target firmware.
-- Produce a minimal protocol spec and threat model before changing implementation.
-
-## Limitations
-This is an architecture feasibility review based on public project documentation and current repository source. It does not establish legality for every jurisdiction, Sony policy compatibility, current runtime behavior, PS5 console support, or deployed UDPVoice server behavior. No exploit execution or live service testing was performed.
+## Evidence limits
+This is source and public-document research only. No PS5 SDK build, controlled endpoint experiment, packet capture, live Sony service interaction, or console test was performed. Authentication/session behavior, endpoint selection, exact native protocol, account identity requirements, and whether the native PSN Party surface can be made to use a third-party backend remain unknown. Do not present the custom backend as feasible until the narrow vertical slice succeeds.
