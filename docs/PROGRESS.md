@@ -1,3 +1,11 @@
+
+
+## 2026-12-06 — Persistent worker status and resume guard
+
+- ShellCore SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af`: PID `84236` alive, custom worker lock held. The `.gpr` is 0 bytes, progress state remains `launched`, and no strings, procedures or function exports exist. This is not a completed analysis or yet a durable analyzed project.
+- A local runner change now exposes lock/log status and prevents duplicate launch while the recorded PID is alive. The local `.git` index is read-only in this environment; GitHub contents API is used for the remote update.
+- Next: watch log timestamp and `.gpr` growth. If worker exits, inspect launcher stderr, confirm locks are clear, and resume the same SHA-keyed project.
+
 # Project progress and handoffs
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
