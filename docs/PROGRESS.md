@@ -58,3 +58,17 @@ Root causes fixed: runner now normalizes the workspace path, computes SHA-256 wi
 
 Verified terminal checkpoint is under ignored local `rea-work/party_cave.elf-111351bdcf07/export/`: `progress.json` reports `complete`, total/completed 4, failures 0; 4 `.c` files exist. Do not upload generated project or pseudocode cache. Use this working baseline on one small file before batch or ShellCore.
 
+## Stock-versus-checkpoint speed comparison — 2026-12-06
+
+Tested on the same Windows host, Ghidra 12.1.3, `party_cave.elf` (18,744 bytes; SHA-256 `111351bdcf077d3861cfceadc150659a9e8d182070760f8cacf7bcc3850e9bb6`), and `-max-cpu 4`:
+
+| Path | Time | Result |
+|---|---:|---|
+| Stock Ghidra headless `-import` + auto-analysis, no exporter | 19.24 s | Program imported/analyzed/saved; no TSV or pseudocode output |
+| Modified cold `-import` + inventory exporter | 23.32 s (23.60 s repeat) | Inventory complete, 4 procedures, strings and xrefs; import marker verified |
+| Modified resumed deep export | 23.59 s | 4/4 pseudocode files, zero failures |
+
+For just import/auto-analysis, the modified path was about 4.1 seconds (21%) slower on this tiny file because it also initializes the script and writes the inventory. The complete useful result (inventory plus pseudocode) takes about 46.9 seconds across cold import and resumed deep pass. Stock Ghidra does not produce those exports, so it is not an equal-work comparison. **Conclusion: this benchmark does not show faster analysis or loading. It verifies resumability and automatic artifact extraction, with overhead.** A large-binary throughput improvement is unproven. All local run folders are under ignored `rea-work/speed-compare/` and were not uploaded.
+
+This comparison also caught an import-marker encoding bug: Ghidra mixes UTF-8 and UTF-16 output in the redirected Windows log. The runner now strips NUL characters before matching `Import succeeded`; a clean-project run verified the marker is created automatically. Stock baseline command and logs are retained locally for repeatability.
+
