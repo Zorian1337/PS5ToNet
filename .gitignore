@@ -1,4 +1,7 @@
 # Local reverse-engineering state and generated artifacts; publish redacted notes only.
 /rea-snapshots/
 /rea-work/
+__pycache__/
+*.py[cod]
+
 
