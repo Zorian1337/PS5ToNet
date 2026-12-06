@@ -1,8 +1,11 @@
 // Ghidra post-script: export strings, procedure inventory and resumable pseudocode.
 // Static analysis only. Does not execute the target or access a console/network.
 import ghidra.app.decompiler.DecompInterface;
+import ghidra.app.decompiler.DecompileOptions;
 import ghidra.app.decompiler.DecompileResults;
-import ghidra.program.model.data.Data;
+import ghidra.app.script.GhidraScript;
+
+import ghidra.program.model.listing.Data;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.FunctionIterator;
 import ghidra.program.model.listing.Instruction;
@@ -17,20 +20,27 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
+//@category REA
 public class ExportReaCheckpoint extends GhidraScript {
     private Path root;
     private String sha;
     private int total;
-    private int completed;
-    private int failures;
+    private final AtomicInteger completed = new AtomicInteger();
+    private final AtomicInteger failures = new AtomicInteger();
+    private final Object failureLock = new Object();
 
     @Override
     public void run() throws Exception {
         String[] args = getScriptArgs();
-        if (args.length < 2) throw new IllegalArgumentException("args: <output-dir> <input-sha256>");
+        if (args.length < 2) throw new IllegalArgumentException("args: <output-dir> <input-sha256> [inventory|deep]");
         root = Path.of(args[0]).toAbsolutePath().normalize();
         sha = args[1].toLowerCase();
+        String mode = args.length >= 3 ? args[2].toLowerCase() : "inventory";
+        if (!mode.equals("inventory") && !mode.equals("deep")) throw new IllegalArgumentException("mode must be inventory or deep");
         if (!sha.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("invalid input SHA-256");
         Path marker = root.resolve("artifact.sha256");
         Files.createDirectories(root.resolve("functions"));
@@ -39,7 +49,13 @@ public class ExportReaCheckpoint extends GhidraScript {
         }
         atomicWrite(marker, sha + "\n");
         exportInventory();
-        decompileFunctions();
+        if (mode.equals("deep")) {
+            exportCalls(currentProgram.getListing());
+            decompileFunctions();
+        } else {
+            updateProgress("inventory-complete", "", "");
+            println("REA_CHECKPOINT inventory_complete functions=" + total);
+        }
     }
 
     private void exportInventory() throws Exception {
@@ -73,8 +89,7 @@ public class ExportReaCheckpoint extends GhidraScript {
             }
         }
         moveAtomic(inventoryTmp, inventory);
-        exportCalls(listing);
-        updateProgress("inventory-complete", "", "");
+        updateProgress("inventory-exporting", "", "");
     }
 
     private void exportStringXrefs(Listing listing) throws Exception {
@@ -124,38 +139,38 @@ public class ExportReaCheckpoint extends GhidraScript {
     }
 
     private void decompileFunctions() throws Exception {
-        DecompInterface decomp = new DecompInterface();
-        if (!decomp.openProgram(currentProgram)) throw new IllegalStateException("Ghidra decompiler could not open program");
+        DecompInterface decompiler = new DecompInterface();
+        if (!decompiler.openProgram(currentProgram)) throw new IllegalStateException("Decompiler could not open program");
         try {
             FunctionIterator it = currentProgram.getFunctionManager().getFunctions(true);
             while (it.hasNext()) {
                 monitor.checkCancelled();
                 Function f = it.next();
                 if (f.isExternal()) continue;
-                String address = f.getEntryPoint().toString().replace(':', '_').replace(' ', '_');
+                String entry = f.getEntryPoint().toString();
+                String address = entry.replace(':', '_').replace(' ', '_');
                 Path out = root.resolve("functions").resolve(address + ".c");
-                if (Files.isRegularFile(out) && Files.size(out) > 0) { completed++; continue; }
-
-                DecompileResults result = decomp.decompileFunction(f, 120, monitor);
+                if (Files.isRegularFile(out) && Files.size(out) > 0) { completed.incrementAndGet(); continue; }
+                DecompileResults result = decompiler.decompileFunction(f, 120, monitor);
                 if (result != null && result.decompileCompleted() && result.getDecompiledFunction() != null) {
-                    atomicWrite(out, "// entry=" + f.getEntryPoint() + "\n// name=" + tsv(f.getName()) + "\n" + result.getDecompiledFunction().getC());
-                    completed++;
+                    atomicWrite(out, "// entry=" + entry + "\n// name=" + tsv(f.getName()) + "\n" + result.getDecompiledFunction().getC());
+                    completed.incrementAndGet();
                 } else {
-                    failures++;
-                    Path err = root.resolve("failures.jsonl");
-                    Files.writeString(err, "{\"entry\":\"" + f.getEntryPoint() + "\",\"name\":\"" + json(f.getName()) + "\",\"error\":\"" + json(result == null ? "no result" : result.getErrorMessage()) + "\"}\n", StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+                    failures.incrementAndGet();
+                    String reason = result == null ? "no result" : result.getErrorMessage();
+                    Files.writeString(root.resolve("failures.jsonl"), "{\"entry\":\"" + json(entry) + "\",\"name\":\"" + json(f.getName()) + "\",\"error\":\"" + json(reason) + "\"}\n", StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
                 }
-                updateProgress("decompiling", f.getEntryPoint().toString(), f.getName());
-                println("REA_CHECKPOINT completed=" + completed + " total=" + total + " failed=" + failures + " current=" + f.getEntryPoint());
+                int processed = completed.get() + failures.get();
+                if (processed % 16 == 0 || processed == total) updateProgress("decompiling", entry, f.getName());
             }
         } finally {
-            decomp.dispose();
+            decompiler.dispose();
         }
-        updateProgress(failures == 0 ? "complete" : "complete-with-failures", "", "");
+        updateProgress(failures.get() == 0 ? "complete" : "complete-with-failures", "", "");
     }
 
-    private void updateProgress(String state, String entry, String name) throws Exception {
-        String text = "{\n  \"state\": \"" + state + "\",\n  \"input_sha256\": \"" + sha + "\",\n  \"program\": \"" + json(currentProgram.getName()) + "\",\n  \"completed_functions\": " + completed + ",\n  \"total_functions\": " + total + ",\n  \"failed_functions\": " + failures + ",\n  \"current_entry\": \"" + json(entry) + "\",\n  \"current_name\": \"" + json(name) + "\"\n}\n";
+    private synchronized void updateProgress(String state, String entry, String name) throws Exception {
+        String text = "{\n  \"state\": \"" + state + "\",\n  \"input_sha256\": \"" + sha + "\",\n  \"program\": \"" + json(currentProgram.getName()) + "\",\n  \"completed_functions\": " + completed.get() + ",\n  \"total_functions\": " + total + ",\n  \"failed_functions\": " + failures.get() + ",\n  \"current_entry\": \"" + json(entry) + "\",\n  \"current_name\": \"" + json(name) + "\"\n}\n";
         atomicWrite(root.resolve("progress.json"), text);
     }
 
@@ -174,3 +189,4 @@ public class ExportReaCheckpoint extends GhidraScript {
         catch (AtomicMoveNotSupportedException e) { Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING); }
     }
 }
+
