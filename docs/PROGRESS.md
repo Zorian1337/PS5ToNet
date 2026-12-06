@@ -2,6 +2,15 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — PartnerSubscription analysis and snapshot
+- Task: Continue the smallest-first REA queue with `libSceNpPartnerSubscription.sprx` (85,772 bytes).
+- Status: Complete static pass: 57 defined strings, 71 procedures, and 27/27 local non-external/non-thunk procedures decompiled. Reviewed the facade lifecycle, command wrappers, request/poll/cleanup path and provider/category string. Details and limits: docs/notes/2026-12-06-rea-partner-subscription-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `7cd20722ca394198e5c5d7e359bf3451b22a28d5a313428befc29ce8099f1063`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Finding: The module opens local service `SceNpPartnerSubs` through a refcounted facade and uses commands `0x20000`–`0x20005`. Wrapper 0x8a0 passes literal `UBISOFT_PLUS` to the generic request path. This does not disclose remote provider semantics or any server protocol.
+- Exports: unsupported because the ELF has no section headers and dynamic-segment symbol enumeration is unavailable.
+- Snapshot: `rea-snapshots/libSceNpPartnerSubscription-12.20.rea`, 127,136 bytes, 11 Evidence records; reopened against same SHA and verified 57 strings/71 procedures, then closed.
+- Next: `libSceLoginMgrServer.sprx` (86,864 bytes), string-first.
+
 ## 2026-12-06 — Partner001 analysis and snapshot
 - Task: Continue the smallest-first REA queue with `libSceNpPartner001.sprx` (85,376 bytes).
 - Status: Complete static pass: 50 defined strings, 62 procedures, 21/21 local non-external/non-thunk functions decompiled. Reviewed facade initialization/refcount lifecycle and the local request, polling, completion and cleanup methods. Details and limits: docs/notes/2026-12-06-rea-partner001-analysis.md.
