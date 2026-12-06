@@ -5,7 +5,11 @@ import ghidra.app.decompiler.DecompileResults;
 import ghidra.program.model.data.Data;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.FunctionIterator;
+import ghidra.program.model.listing.Instruction;
+import ghidra.program.model.listing.InstructionIterator;
 import ghidra.program.model.listing.Listing;
+import ghidra.program.model.symbol.Reference;
+import ghidra.program.model.symbol.ReferenceIterator;
 
 import java.io.BufferedWriter;
 import java.nio.charset.StandardCharsets;
@@ -53,6 +57,7 @@ public class ExportReaCheckpoint extends GhidraScript {
             }
         }
         moveAtomic(stringsTmp, strings);
+        exportStringXrefs(listing);
 
         Path inventory = root.resolve("procedures.tsv");
         Path inventoryTmp = inventory.resolveSibling(inventory.getFileName() + ".tmp");
@@ -68,7 +73,54 @@ public class ExportReaCheckpoint extends GhidraScript {
             }
         }
         moveAtomic(inventoryTmp, inventory);
+        exportCalls(listing);
         updateProgress("inventory-complete", "", "");
+    }
+
+    private void exportStringXrefs(Listing listing) throws Exception {
+        Path out = root.resolve("string_xrefs.tsv");
+        Path tmp = out.resolveSibling(out.getFileName() + ".tmp");
+        try (BufferedWriter w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
+            w.write("string_address\tfrom_address\tfunction_entry\tfunction_name\treference_type\n");
+            for (Data d : listing.getDefinedData(true)) {
+                monitor.checkCancelled();
+                Object value = d.getValue();
+                if (!(value instanceof String) && !d.getDataType().getName().toLowerCase().contains("string")) continue;
+                ReferenceIterator refs = currentProgram.getReferenceManager().getReferencesTo(d.getAddress());
+                while (refs.hasNext()) {
+                    Reference ref = refs.next();
+                    Function owner = currentProgram.getFunctionManager().getFunctionContaining(ref.getFromAddress());
+                    w.write(d.getAddress() + "\t" + ref.getFromAddress() + "\t" + (owner == null ? "" : owner.getEntryPoint()) + "\t" + (owner == null ? "" : tsv(owner.getName())) + "\t" + ref.getReferenceType().getName() + "\n");
+                }
+            }
+        }
+        moveAtomic(tmp, out);
+    }
+
+    private void exportCalls(Listing listing) throws Exception {
+        Path out = root.resolve("calls.tsv");
+        Path tmp = out.resolveSibling(out.getFileName() + ".tmp");
+        try (BufferedWriter w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
+            w.write("caller_entry\tcaller_name\tfrom_address\ttarget_address\ttarget_entry\ttarget_name\treference_type\n");
+            FunctionIterator functions = currentProgram.getFunctionManager().getFunctions(true);
+            while (functions.hasNext()) {
+                monitor.checkCancelled();
+                Function caller = functions.next();
+                if (caller.isExternal()) continue;
+                InstructionIterator instructions = listing.getInstructions(caller.getBody(), true);
+                while (instructions.hasNext()) {
+                    monitor.checkCancelled();
+                    Instruction ins = instructions.next();
+                    Reference[] refs = currentProgram.getReferenceManager().getReferencesFrom(ins.getAddress());
+                    for (Reference ref : refs) {
+                        if (!ref.getReferenceType().isCall()) continue;
+                        Function target = currentProgram.getFunctionManager().getFunctionContaining(ref.getToAddress());
+                        w.write(caller.getEntryPoint() + "\t" + tsv(caller.getName()) + "\t" + ref.getFromAddress() + "\t" + ref.getToAddress() + "\t" + (target == null ? "" : target.getEntryPoint()) + "\t" + (target == null ? "" : tsv(target.getName())) + "\t" + ref.getReferenceType().getName() + "\n");
+                    }
+                }
+            }
+        }
+        moveAtomic(tmp, out);
     }
 
     private void decompileFunctions() throws Exception {
