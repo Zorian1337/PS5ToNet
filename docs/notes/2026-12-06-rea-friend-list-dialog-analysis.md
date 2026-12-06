@@ -17,7 +17,7 @@ The module is explicitly the NP Friend List Dialog client. Two named strings, `S
 - `SceCdlgFriend` at `0x43ac` references `0x10e`, inside procedure `FUN_00000100`. Xref Evidence: `ev_e6e003174e8a3c87e7b86608c32f5a68ee373088e9769b8030d1e51374334061`.
 - `SceNpFriendListDialog` at `0x43ba` references `0xd4b`, inside procedure `FUN_00000d10`. Xref Evidence: `ev_a2f0a3331c7086e6210b2a09047394e6b5353534291ea2d704e51b0f55c75e94`.
 - `FUN_00000100` (`ev_e32eec94d439c7ea9f7deedab151016cab023371363de80295c49517a206e0fa`) is a constructor-like initializer: helper calls receive a mode-like constant `9`, a type/name argument, and size-like value `0x6e08`; the function writes a vtable-like pointer, initializes a subobject and sets a field at offset `+0xdc7` to `0xffffffff`. Exact object layout and semantic meaning remain unknown.
-- `FUN_00000d10` (`ev_76d33b377e563800db3021e149effca251fb2dcce8d003b31bddab8069cb75b6`) prepares a local object, invokes setup helpers, passes a mode-like value `2` and a `0xc000)-sized global/resource block, then checks a guard and has a stack-check failure path. This is initialization scaffolding, not a mapped request/action implementation.
+- `FUN_00000d10` (`ev_76d33b377e563800db3021e149effca251fb2dcce8d003b31bddab8069cb75b6`) prepares a local object, invokes setup helpers, passes a mode-like value `2` and a `0xc000`-sized global/resource block, then checks a guard and has a stack-check failure path. This is initialization scaffolding, not a mapped request/action implementation.
 - Export enumeration is unsupported: the ELF has no section headers and dynamic-segment enumeration is not implemented (summary Evidence `ev_7c9e2b2a2b0c9a933a55dfa4c313bd6798af97101cfb399a9b42d368ad1bceaf`).
 
 ## Probe candidates
