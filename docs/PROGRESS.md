@@ -2,7 +2,7 @@
 
 Newest entries first. This file is the durable handoff log; update it as work advances. See [WORKFLOW.md](WORKFLOW.md) for the entry format.
 
-## 2026-12-06 — Agent workflow baseline
+## 2026-12-05 — Agent workflow baseline
 - **Task:** Establish shared rules, roadmap-first onboarding, and durable progress recording.
 - **Status:** Done (documentation setup only).
 - **Changes:** Added root agent instructions and contributor workflow; refined roadmap task ordering and explicit status/evidence fields.
