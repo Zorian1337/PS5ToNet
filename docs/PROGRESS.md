@@ -2,6 +2,13 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — ShellCore search status update
+- The original full `list_strings(detail=summary)` request completed from the client without a result; REA’s evidence bundle still reports zero records. Ghidra session status reports the ShellCore ELF remains open and cleanup_pending=false.
+- A narrower literal `search_strings("Discord")` request is now active against the same ShellCore target. Do not infer any result until it returns. No duplicate full inventory was launched.
+- Snapshot remains a metadata-only checkpoint. Keep the work queue and ShellCore note marked pending until actual Evidence is returned and the saved snapshot is verified.
+- Next: Wait on the targeted query, then decide follow-up from returned evidence or document the provider/client timeout and recovery requirement.
+
+
 ## 2026-12-06 — REA batch queue and workspace cross-check
 - Task: Preserve the full user-supplied 12.20 artifact list and the remaining snapshot/reanalysis work while the ShellCore string inventory is still active.
 - Status: Added docs/notes/2026-12-06-rea-artifact-work-queue.md with all 30 inputs, unique local snapshot names, completed-but-unsnapshotted artifacts, pending items, analysis order, and evidence rules. ShellCore remains the only active REA target; the second string-inventory request is still pending and the evidence bundle currently has zero completed records. The existing ShellCore snapshot is only a metadata checkpoint.
