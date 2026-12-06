@@ -1,4 +1,0 @@
-/mnt/f/tools/PS5ToNet/build/CMakeFiles/gen_caves.dir
-/mnt/f/tools/PS5ToNet/build/CMakeFiles/ps5_udpvoice.dir
-/mnt/f/tools/PS5ToNet/build/CMakeFiles/edit_cache.dir
-/mnt/f/tools/PS5ToNet/build/CMakeFiles/rebuild_cache.dir
