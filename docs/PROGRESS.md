@@ -2,6 +2,14 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — ServiceChecker2 analysis and snapshot
+- Task: Continue the smallest-first REA queue with `more/Sce.Vsh.Np.ServiceChecker2.dll.sprx` (70,188 bytes).
+- Status: Complete static pass: 102 strings, 26 native procedures, focused service-availability/request lifecycle metadata and sampled function analysis. Detailed findings and caveats: docs/notes/2026-12-06-rea-service-checker2-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `d450cb28e205c5a6febc651e13ded6c34096ecd75e24932edda4683eb7a17a02`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Finding: metadata names availability/query APIs and service labels including YouTube, NicoLive, Twitch, Facebook, Ustream, Dailymotion, Twitter and Spotify. Managed parser rejects the ELF wrapper; native xrefs are absent and export enumeration unsupported. This is a lead, not evidence of active endpoints or a PSN replacement contract.
+- Snapshot: `rea-snapshots/more-ServiceChecker2-12.20.rea`, 177,524 bytes, 25 Evidence records, 2 primitive entries and 1 workflow; reloaded against the same SHA, then closed cleanly. Snapshot remains local.
+- Next: `libSceNpFriendListDialog.sprx` (70,316 bytes), string-first.
+
 ## 2026-12-06 — NotificationClient analysis and snapshot
 - Task: Continue the smallest-first REA queue with `more/libSceNotificationClient.sprx` (69,500 bytes).
 - Status: Complete static pass: 65 defined strings, 20 procedures, named notification API xrefs to data slots, two focused helper/stub dossiers, binary overview and export coverage check. Details/limits: docs/notes/2026-12-06-rea-notification-client-analysis.md.
