@@ -91,3 +91,9 @@ The previously reported ShellCore worker was stopped at the user's direction and
 
 Controlled tiny-file comparison (Ghidra 12.1.3, max CPU 4, identical 18,744-byte ELF): stock headless import/analysis 19.24 s; modified cold import + inventory 23.32 s (repeat 23.60 s); resumed deep export 23.59 s for 4/4 functions and zero failures. Modified import is ~21% slower because it includes extra inventory work; full useful output is ~46.9 s. This does not demonstrate a speedup. The verified improvements are checkpoint reuse and automatic strings/xrefs/pseudocode output. Large-file speed needs a separate benchmark. Mixed-encoding log parsing was fixed and the automatic import marker was verified in a clean workspace.
 
+## Fast-first analysis update — 2026-12-06
+
+Checkpoint persistence alone did not speed Ghidra's analyzer. We added a fast local triage before starting Ghidra, with `-FastOnly` and `-SkipFastTriage` options. Same-host measurements: stock Ghidra import/analysis 19.24 s for 18.7 KB ELF and 89.18 s for 1.45 MB ELF; fast ELF triage 0.245 s and 0.432 s respectively. On the 1.45 MB input, triage extracted 6,057 symbols, 3,479 relocations and 11,400 strings. `-max-cpu 16` took 95.30 s on that input, so default set to 4. A generic PE scan of 360 KB took 0.569 s; ShellCore's 34 MB fast triage took about 4 s.
+
+These results prove much faster time to basic strings/format/symbol evidence, not faster disassembly or decompilation. The default path returns the fast report and starts Ghidra in the background. Full analysis still needs separate tuning and large-file benchmarks. Full details and commands are in `docs/REA-LARGE-BINARY-WORKFLOW.md` and `docs/PROGRESS.md`.
+
