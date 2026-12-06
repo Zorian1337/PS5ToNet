@@ -9,6 +9,15 @@ This is an opt-in Ghidra script, so it works with a normal Ghidra installation a
 3. Open the binary in CodeBrowser and let its normal analysis finish. Select the script and click **Run**.
 4. Choose the exact input file (for its SHA-256 identity), an output directory, inventory or deep export, worker count, and `auto`, `parallel`, or `serial` strategy.
 
+While it runs, Ghidra's task progress shows the current phase and, during decompilation, the completed-function count. The Script Manager console prints a `REA_CHECKPOINT START` line and a final `REA_CHECKPOINT complete` or `REA_CHECKPOINT complete-with-failures` line with counts and output path. Keep the task window open until it finishes. If the window closes or you are unsure, open the selected output folder and inspect `progress.json`:
+
+- `state: "complete"` means the requested export finished successfully.
+- `state: "complete-with-failures"` means it finished with failed decompilations; see `failures.jsonl`.
+- `state: "inventory-complete"` means inventory mode finished (it does not decompile functions).
+- `state: "inventory-exporting"`, `"call-edge-export"`, or `"decompiling"` means work was still in progress at the last checkpoint. `updated_at` tells you when that checkpoint was written. If it is stale and Ghidra is no longer running the script, rerun it with the same output directory to resume missing function exports.
+
+For deep mode, `completed_functions` should equal `total_functions` when all functions are exported. A nonzero `failed_functions` count is recorded in `failures.jsonl`. `run_elapsed_ms` is total exporter time; `decompile_elapsed_ms` covers the decompilation phase only.
+
 Alternatively, Script Manager's **Script Directories / Bundle Manager** action can register `F:\tools\PS5ToNet\tools\rea` as a script search directory. In Ghidra 12.x this directory-management window may be labeled **Bundle Manager**; it is separate from installing a compiled extension bundle. If it only offers bundle installation in your build, use the `%USERPROFILE%\ghidra_scripts` copy method above.
 
 The output directory is a durable checkpoint. The exporter writes the input hash, strings, string references, function inventory, and progress state. Deep mode additionally writes call references and one pseudocode file per function. Running it again against the same output directory resumes missing per-function files; a hash mismatch is rejected.

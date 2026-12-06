@@ -24,6 +24,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -38,6 +39,8 @@ public class ExportReaCheckpoint extends GhidraScript {
     private int decompileThreads;
     private String decompileStrategy = "auto";
     private long decompileElapsedMillis;
+    private final long runStartedNanos = System.nanoTime();
+    private final String runStartedAt = Instant.now().toString();
     private final AtomicInteger completed = new AtomicInteger();
     private final AtomicInteger failures = new AtomicInteger();
     private final Object failureLock = new Object();
@@ -94,14 +97,25 @@ public class ExportReaCheckpoint extends GhidraScript {
             throw new IllegalStateException("output checkpoint belongs to a different input SHA-256");
         }
         atomicWrite(marker, sha + "\n");
+        println("REA_CHECKPOINT START mode=" + mode + " program=" + currentProgram.getName() + " sha256=" + sha + " output=" + root);
+        monitor.setMessage("Checkpoint exporter: writing inventory");
+        monitor.setIndeterminate(true);
+        updateProgress("inventory-exporting", "", "");
         exportInventory();
         if (mode.equals("deep")) {
+            monitor.setMessage("Checkpoint exporter: exporting call references");
+            updateProgress("call-edge-export", "", "");
             exportCalls(currentProgram.getListing());
             decompileFunctions();
         } else {
             updateProgress("inventory-complete", "", "");
             println("REA_CHECKPOINT inventory_complete functions=" + total);
         }
+        String finalState = failures.get() == 0 ? "complete" : "complete-with-failures";
+        updateProgress(finalState, "", "");
+        monitor.setIndeterminate(false);
+        monitor.setMessage("Checkpoint exporter: " + finalState);
+        println("REA_CHECKPOINT " + finalState + " functions=" + completed.get() + "/" + total + " failed=" + failures.get() + " elapsed_ms=" + ((System.nanoTime() - runStartedNanos) / 1_000_000) + " output=" + root);
     }
 
     private static String sha256(Path path) throws Exception {
@@ -200,6 +214,11 @@ public class ExportReaCheckpoint extends GhidraScript {
         }
         String strategy = decompileStrategy.equals("auto") ? (pending.size() < 32 ? "serial" : "parallel") : decompileStrategy;
         int workers = Math.max(1, Math.min(decompileThreads, pending.size()));
+        monitor.setIndeterminate(false);
+        monitor.initialize(total);
+        monitor.setProgress(completed.get());
+        monitor.setMessage("Checkpoint exporter: decompiling " + pending.size() + " remaining functions");
+        updateProgress("decompiling", "", "");
         println("REA_DECOMPILE strategy=" + strategy + " workers=" + workers + " pending=" + pending.size());
         if (strategy.equals("serial")) decompileSerial(pending);
         else decompileParallel(pending, workers);
@@ -256,6 +275,10 @@ public class ExportReaCheckpoint extends GhidraScript {
             if (result != null && result.decompileCompleted() && result.getDecompiledFunction() != null && f != null) {
                 atomicWrite(functionPath(f), "// entry=" + entry + "\n// name=" + tsv(name) + "\n" + result.getDecompiledFunction().getC());
                 int processed = completed.incrementAndGet() + failures.get();
+                monitor.setProgress(processed);
+                if (processed % 16 == 0 || processed == total) {
+                    monitor.setMessage("Checkpoint exporter: decompiled " + processed + "/" + total + " functions");
+                }
                 if (processed % 16 == 0 || processed == total) updateProgress("decompiling", entry, name);
             } else {
                 recordFailure(entry, name, result == null ? "no result" : result.getErrorMessage());
@@ -291,6 +314,7 @@ public class ExportReaCheckpoint extends GhidraScript {
             try {
                 Files.writeString(root.resolve("failures.jsonl"), "{\"entry\":\"" + json(entry) + "\",\"name\":\"" + json(name) + "\",\"error\":\"" + json(reason) + "\"}\n", StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
                 int processed = completed.get() + failures.get();
+                monitor.setProgress(processed);
                 if (processed % 16 == 0 || processed == total) updateProgress("decompiling", entry, name);
             } catch (Exception ignored) {
                 // Preserve the decompiler failure count even if its diagnostic cannot be written.
@@ -299,7 +323,7 @@ public class ExportReaCheckpoint extends GhidraScript {
     }
 
     private synchronized void updateProgress(String state, String entry, String name) throws Exception {
-        String text = "{\n  \"state\": \"" + state + "\",\n  \"input_sha256\": \"" + sha + "\",\n  \"program\": \"" + json(currentProgram.getName()) + "\",\n  \"completed_functions\": " + completed.get() + ",\n  \"total_functions\": " + total + ",\n  \"failed_functions\": " + failures.get() + ",\n  \"decompile_elapsed_ms\": " + decompileElapsedMillis + ",\n  \"current_entry\": \"" + json(entry) + "\",\n  \"current_name\": \"" + json(name) + "\"\n}\n";
+        String text = "{\n  \"state\": \"" + state + "\",\n  \"started_at\": \"" + runStartedAt + "\",\n  \"updated_at\": \"" + Instant.now().toString() + "\",\n  \"input_sha256\": \"" + sha + "\",\n  \"program\": \"" + json(currentProgram.getName()) + "\",\n  \"output_directory\": \"" + json(root.toString()) + "\",\n  \"completed_functions\": " + completed.get() + ",\n  \"total_functions\": " + total + ",\n  \"failed_functions\": " + failures.get() + ",\n  \"decompile_elapsed_ms\": " + decompileElapsedMillis + ",\n  \"run_elapsed_ms\": " + ((System.nanoTime() - runStartedNanos) / 1_000_000) + ",\n  \"current_entry\": \"" + json(entry) + "\",\n  \"current_name\": \"" + json(name) + "\"\n}\n";
         atomicWrite(root.resolve("progress.json"), text);
     }
 

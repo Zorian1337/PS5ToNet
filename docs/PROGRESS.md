@@ -2,6 +2,12 @@
 
 Newest first. Every entry should include status, evidence, limitations, and a concrete next action.
 
+## 2026-12-06 — Ghidra exporter status visibility
+
+- Added explicit phase messages and Ghidra task progress for inventory, call-edge export, and decompilation; the script console prints start and terminal summaries including counts and output path.
+- `progress.json` now records start/update timestamps, output directory, total runtime, and terminal `complete` / `complete-with-failures` state. Deep mode writes per-function progress; failures remain in `failures.jsonl`.
+- Next: run it in Ghidra desktop and confirm the task progress, completion line, and result files are visible to the user. No target-specific test artifact is included in GitHub.
+
 ## 2026-12-06 — Analysis throughput and ShellCore fast triage
 
 - Reviewed the current pipeline: the original Ghidra post-script scanned calls and decompiled every local function serially before it produced a completed checkpoint. Changed the local workflow so inventory is the default first checkpoint and exhaustive call-edge/decompilation export is an explicit resumable `-Deep` pass. Added bounded `-MaxCpu` support for Ghidra's headless analyzer and switched deep decompilation to Ghidra's `ParallelDecompiler` pool with per-function atomic output and periodic atomic progress checkpoints. The batch scheduler applies both per-worker CPU bounds and process-level concurrency.
