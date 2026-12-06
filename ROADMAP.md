@@ -13,22 +13,24 @@ Every agent reads this roadmap, AGENTS.md, and docs/WORKFLOW.md before starting.
 - The long-term PSN-like scope is exploratory. The staged plan must first prove a custom backend can drive one operation through the current Game Base surface, then expand based on evidence.
 
 ## Probe status
-**P0 — Passive baseline instrumentation: implemented in source, unbuilt/unverified.** Existing cave counters for Party Daemon and Shell UI are now polled and logged when changed. UDP transport logs sanitized packet metadata and aggregate outcomes, never payloads/audio/tokens. Details and constraints: docs/notes/2026-12-06-probe-and-logging-plan.md. No new target-process memory writes or speculative hooks were added by this instrumentation change.
+**P0 — Passive baseline instrumentation: implemented in source, unbuilt/unverified.** Existing cave counters for Party Daemon and Shell UI are polled and logged when changed. UDP transport logs sanitized packet metadata and aggregate outcomes, never payloads/audio/tokens. Details: docs/notes/2026-12-06-probe-and-logging-plan.md. No new target-process memory writes or speculative hooks were added by that instrumentation change.
+
+**Static probe review — complete, not runtime validated.** Party Daemon and Shell UI probe opportunities, upstream send-text reference evidence, risks, and a staged plan are documented in docs/notes/2026-12-06-party-shell-probe-review.md. Source review found installer integrity gaps: unsupported firmware falls back to 13.20 offsets, many memory operation results are unchecked, and the detour assumes a 12-byte instruction boundary. Existing aggregate counters cannot establish hook success or complete event ordering.
 
 ## Current active task
-**P1 — Compile/review passive telemetry and complete hook/action map. Status: pending console/build validation. Owner: integrator.** Verify build on PS5 Payload SDK, inspect logs on a controlled console, then map each UI action → hook/accessor → downstream service operation → UI response → custom endpoint. Record firmware and redactions.
+**P1 — Harden and validate hook installation before trusting telemetry. Status: pending implementation/build/controlled-console validation. Owner: integrator.** Fail closed for unknown firmware, verify module/prologue assumptions, check memory operation results per hook, and expose bounded install status. Then build and validate existing counters on a controlled console before adding runtime probe points.
 
 ## Probe and research sequence
 ### P1 — Validate current probes and hook integrity
 Compile the current passive telemetry. Before enabling target hooks, harden the existing installer with exact firmware matching, module/prologue checks, checked memory-operation returns, and per-hook status. Confirm counters are read from only known cave offsets and logging does not contain credentials or user content.
 Done when build and controlled-console logs show expected counters; unsupported/mismatched targets fail closed and the log is reviewed for redaction.
 
-### P2 — Expand passive lifecycle/audio telemetry
-Add bounded, rate-limited status for join/leave, connect/handshake states, worker lifecycle, audio start/stop, frames, errors, underruns/overruns, and coarse timing. Keep raw PCM, messages, tokens, and arbitrary memory out of logs. Rotate/cap logs before long-running captures.
-Done when controlled runs can reconstruct event ordering and failure points from sanitized logs.
+### P2 — Add decision and lifecycle observability to known paths
+After P1 validation, add passive bounded counters for known-hook null arguments, join-state guard outcomes, original user-context success/fallback, availability trampoline null/non-null result, Shell UI keep-alive/autostart outcomes, and party-flag transitions. Treat the one-bit party flag as lossy current state. Correlate with sequence numbers/coarse monotonic time only after agreeing on an event contract. Rotate/cap logs before extended capture.
+Done when controlled logs reconstruct hook outcomes and event ordering without exposing account data or UI content.
 
-### P3 — Native action/service map
-Map panel availability, opening, party state, join/leave, invites, messages, voice state/media, reconnect, and errors to observed callbacks and expected UI data. Compare pinned ps5-discord-ng sources and identify which operations remain Discord-specific.
+### P3 — Map native actions and investigate send-text
+Map panel availability, opening, party state, join/leave, invites, messages, voice state/media, reconnect, and errors to observed callbacks and expected UI state. Compare pinned ps5-discord-ng sources. The pinned upstream Shell UI cave has a Discord send-text observation/rewrite path; this is reference evidence only, not proof of compatibility. Static-map module, caller, signature, and firmware offsets before considering a bounded passive metadata probe. Never log or rewrite message bodies as a probe.
 Done when each action has source evidence, firmware/confidence, response requirements, and unknowns listed.
 
 ### P4 — Custom service contract and one native vertical slice
@@ -55,6 +57,7 @@ Prefer counters, status, timing, and known-field reads at existing hooks. Do not
 
 ## Links
 - Probe plan: docs/notes/2026-12-06-probe-and-logging-plan.md
+- Party/Shell probe review: docs/notes/2026-12-06-party-shell-probe-review.md
 - Custom integration brainstorm: docs/notes/2026-12-05-next-changes-brainstorm.md
 - Native flow research: docs/notes/2026-12-05-custom-service-architecture.md
 - Progress/handoffs: docs/PROGRESS.md
