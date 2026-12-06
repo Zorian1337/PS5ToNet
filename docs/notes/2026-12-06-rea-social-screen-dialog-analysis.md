@@ -15,7 +15,7 @@ No endpoint, request schema, party/message operation or custom-server behavior w
 
 ## Inventory and focused code
 
-- 48 provider-defined strings and 99 Ghidra procedures. Binary overview: 10 observed regions, image base `0x0`, 99 procedures, 48 strings (Evidence `ev_7e3`).
+- 48 provider-defined strings and 99 Ghidra procedures. Binary overview: 10 observed regions, image base `0x0`, 99 procedures, 48 strings.
 - The type-like string `SceCdlgSocialScr` at `0x441c` references `0x61e`, inside procedure `0x610`. Xref Evidence: `ev_767f5294fa9fb3636e392f2ad232403c0e7e62aa39f6e891768cece5e3289932`.
 - The class/library string `SceSocialScreenDialog` at `0x442d` references `0x5bb`, inside procedure `0x580`.
 - `0x610` (function Evidence `ev_ea1fa971a8d67be732f552bc43b41a56909a1576782c2f8bf5b87e969bb1d81c`) creates or initializes an object using helper calls and constants, writes a vtable-like pointer into the supplied object, then initializes a subobject at a later field offset. One call uses constant `0x13` and another `0x78`; their meaning is not recovered. The string cross-reference is evidence of association, not a complete class-to-method map.
