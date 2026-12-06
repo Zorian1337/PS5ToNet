@@ -72,3 +72,22 @@ For just import/auto-analysis, the modified path was about 4.1 seconds (21%) slo
 
 This comparison also caught an import-marker encoding bug: Ghidra mixes UTF-8 and UTF-16 output in the redirected Windows log. The runner now strips NUL characters before matching `Import succeeded`; a clean-project run verified the marker is created automatically. Stock baseline command and logs are retained locally for repeatability.
 
+## Updated speed comparison and fast-first path — 2026-12-06
+
+The earlier checkpoint-only modification did not accelerate Ghidra itself. A controlled same-host comparison shows why we added a separate rapid triage phase:
+
+| Input / path | Time | Available output |
+|---|---:|---|
+| `party_cave.elf` (18.7 KB), stock Ghidra `-import -max-cpu 4` | 19.24 s | Ghidra import and auto-analysis |
+| Same ELF, fast parser | 0.245 s | ELF layout, 7 symbols, 24 strings; no call graph/decompilation |
+| `ps5_udpvoice.elf` (1.45 MB), stock Ghidra `-import -max-cpu 4` | 89.18 s | Ghidra import and auto-analysis |
+| Same ELF, fast parser | 0.432 s | 6,057 symbols, 3,479 relocations, 11,400 strings (201 keyword candidates); no call graph/decompilation |
+| Same large ELF, stock Ghidra `-max-cpu 16` | 95.30 s | Slower than 4 CPUs on this host |
+| Fresh integrated runner on `party_cave.o` | 0.654 s to return/start Ghidra | 0.26 s triage, then Ghidra runs in background; inventory reached 4 functions/zero failures |
+| `notepad.exe` (PE, 360 KB), generic triage | 0.569 s | PE/MZ identification, 3,608 raw strings, 45 keyword candidates |
+| ShellCore ELF (34 MB), existing fast triage | about 4 s | ELF layout, symbols, relocations, strings; no decompilation |
+
+The fast pass is 78x faster than stock Ghidra on the small ELF and 206x faster on the 1.45 MB ELF **for its limited triage outputs**. This is not a full-analysis speedup. The full Ghidra analysis remains background work; the improvement is time to first useful inventory and ability to opt out with `-FastOnly`. Default runner now performs format-aware fast triage, saves it under the SHA-keyed export directory, and then starts persistent Ghidra. Non-ELF files get header classification and raw ASCII/UTF-16LE strings; ELF receives symbols/relocations too.
+
+Use `-FastOnly` to return only the fast report. Use `-SkipFastTriage` if a caller wants to measure or run Ghidra alone. `-Deep` still requests pseudocode; it is intentionally separate from immediate triage. Four CPUs is the current tested Ghidra default; 16 was 7% slower on the 1.45 MB input. Fast parser output and timings live under ignored local `rea-work/speed-compare/` and per-file `rea-work/<artifact>/export/fast-triage/`.
+
