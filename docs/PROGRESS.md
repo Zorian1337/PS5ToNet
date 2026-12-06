@@ -2,6 +2,15 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — Party Daemon and Shell UI probe review
+- Task: Identify additional high-value probe points for the native party and Game Base UI paths.
+- Status: Static source review and documentation complete; no implementation, build, or console validation in this pass.
+- Findings: Current counters provide invocation totals only. Important next evidence is hook-install success, guarded branch outcomes, original trampoline result category, Shell UI autostart/keep-alive outcomes, party-flag transitions, and ordered correlation with backend/audio lifecycle. The installer currently falls back to 13.20 offsets for unsupported versions, ignores several memory-operation results, and assumes 12-byte detour boundaries; counter telemetry is not trustworthy until these are addressed.
+- Upstream comparison: Pinned ps5-discord-ng Shell UI source includes a Discord send-text observation/rewrite path. This does not establish current firmware compatibility; the review recommends static mapping first and no body/token logging or rewrite probe.
+- Documentation: Added docs/notes/2026-12-06-party-shell-probe-review.md and updated ROADMAP.md with findings, P1/P2 priorities, and the next implementation gate.
+- Safety: Read-only source review. No code, target process, console, or memory was changed or accessed.
+- Next: Integrator hardens firmware selection and checks hook install/cave initialization results, then builds and validates existing counters on a controlled console. Only after that, add passive decision/outcome counters and event correlation.
+
 ## 2026-12-06 — Passive multi-path probes added
 - Task: Set up detailed observability for the custom-service integration work.
 - Status: Source instrumentation added; compile and console validation still pending.
