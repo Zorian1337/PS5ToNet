@@ -2,6 +2,14 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — ServiceChecker analysis and snapshot
+- Task: Continue the smallest-first REA queue with `more/Sce.Vsh.Np.ServiceChecker.dll.sprx` (70,428 bytes).
+- Status: Complete static pass: 93 defined strings, 33 procedures and a complete batch decompilation; focused review of service-checker availability/request metadata, generated indirect-call stubs, and loader init/fini paths. Findings and limits: docs/notes/2026-12-06-rea-service-checker-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `74de178eb0ea980024bffb28d8d6843da3b9495614686582bbf6aff0b2eec509`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Finding: strings name request create/abort/destroy, availability/list queries, cache and service-name fields. Native methods remain opaque indirect-call stubs; names have no native xrefs and the ELF wrapper cannot be parsed by the managed PE/CLI inspector. No endpoint or response contract was recovered.
+- Snapshot: `rea-snapshots/more-ServiceChecker-12.20.rea`, 379,752 bytes, 45 Evidence records, 24 primitive entries, 4 workflows; reopened against the same SHA and verified with retained overview/pseudocode Evidence, then closed cleanly. Snapshot remains local.
+- Next: `libSceNpParty.sprx` (70,588 bytes), string-first.
+
 ## 2026-12-06 — Friend List Dialog analysis and snapshot
 - Task: Continue the smallest-first REA queue with `libSceNpFriendListDialog.sprx` (70,316 bytes).
 - Status: Complete static pass: 63 defined strings, 110 procedures, two named module-string cross-references, and focused initialization/context setup dossiers. Findings and limits: docs/notes/2026-12-06-rea-friend-list-dialog-analysis.md.
