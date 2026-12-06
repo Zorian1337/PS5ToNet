@@ -2,6 +2,14 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — CloudClient artifact analysis and snapshot
+- Task: Continue the smallest-first REA queue with `more/Sce.Vsh.CloudClient.dll.sprx` (69,492 bytes).
+- Status: Complete static pass: 120 strings and 18 Ghidra procedures; reviewed native entry/helper inventory and queried representative xrefs for method/field metadata strings. Detailed limits and leads: docs/notes/2026-12-06-rea-cloud-client-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `673c9a50ca2065c48c17a2e4e7f96cdaf3fe69f22b8ef736abdfd09e8919814b`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Finding: strings indicate a CloudClient surface for game request/stream readiness, session/title/launch data and queue/status handling. Managed parser rejects the ELF container; no xrefs from sampled names to native procedures, and exports unsupported. These names do not establish API behavior or server contract.
+- Snapshot: `rea-snapshots/more-CloudClient-12.20.rea`, 167,673 bytes, 23 Evidence records, 2 primitive entries and 1 workflow entry; reopened against the same hash and closed cleanly. Snapshot remains local.
+- Next: `libSceSocialScreenDialog.sprx` (69,500 bytes), string-first. ShellCore stays last pending a longer client timeout.
+
 ## 2026-12-06 — SocialScreen IPC static analysis and snapshot
 - Task: Continue the smallest-first REA queue with `libSceSocialScreen.sprx` (68,848 bytes).
 - Status: Complete static pass: 44 defined strings, 96 procedures, focused xrefs and three function dossiers around singleton/context setup and Social Screen IPC client initialization. Findings and limits: docs/notes/2026-12-06-rea-social-screen-analysis.md.
