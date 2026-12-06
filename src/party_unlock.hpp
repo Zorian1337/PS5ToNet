@@ -36,8 +36,16 @@ private:
     bool initialized_ = false;
     int32_t party_daemon_pid_ = -1;
     uint64_t party_cave_addr_ = 0;
+    int32_t shell_ui_pid_ = -1;
+    uint64_t shellui_cave_addr_ = 0;
     uint64_t last_cnt_join_start_ = 0;
+    uint64_t last_cnt_get_user_ctx_ = 0;
+    uint64_t last_cnt_token_job_ = 0;
     uint64_t last_cnt_party_join_ = 0;
+    uint64_t last_cnt_is_signin_ = 0;
+    uint64_t last_cnt_check_avail_ = 0;
+    uint64_t last_cnt_get_avail_ = 0;
+    uint64_t last_cnt_get_token_ = 0;
 };
 
 } // namespace uv
