@@ -2,6 +2,14 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — VoiceMsg wrapper analysis and snapshot
+- Task: Continue the smallest-first REA queue with `more/Sce.Vsh.VoiceMsg.VoiceMsgWrapper.dll.sprx` (70,640 bytes).
+- Status: Complete static pass: 161 defined strings, 37 procedures, 34 non-external decompilations; reviewed record/play/stop and mic-audio API names, task/error vocabulary, and native indirection boundaries. Details and limitations: docs/notes/2026-12-06-rea-voice-message-wrapper-analysis.md.
+- Identity: ELF x86-64, Ghidra 12.1.3, SHA-256 `1cac094ce104fd79292b2b227fc2635c11f110025079d6a28ba3b4eb25866fcf`, profile `07bc342c072de5802bde3fe6af22f16637477553bf3c011ec84d73c25263f6f9`.
+- Finding: managed-looking strings name voice-message record/play/stop, callback, microphone audio, task state/type, and error surfaces. Native export/managed parsing are unsupported; the named strings have no native xrefs and 25 in-image wrappers are opaque indirect-call stubs. No message payload or remote service contract was recovered.
+- Snapshot: `rea-snapshots/more-VoiceMsg-12.20.rea`, 258,850 bytes, 27 Evidence records; reopened against the same SHA and verified inventory/pseudocode evidence, then closed cleanly. Snapshot remains local.
+- Next: `more/Sce.Vsh.Np.SessionService.dll.sprx` (70,972 bytes), string-first.
+
 ## 2026-12-06 — NP Party IPC analysis and snapshot
 - Task: Continue the smallest-first REA queue with `libSceNpParty.sprx` (70,588 bytes).
 - Status: Complete static pass: 73 defined strings, 117 procedures (97 in-image functions batch-decompiled; 20 external entries), Party module/service initialization, 25 IPC command wrappers, event poll/dispatch and callback registration paths. Findings and limitations: docs/notes/2026-12-06-rea-np-party-analysis.md.
