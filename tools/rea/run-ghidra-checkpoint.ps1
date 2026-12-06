@@ -27,6 +27,7 @@ $logDir = Join-Path $Workspace (Join-Path 'rea-work' 'logs')
 $log = Join-Path $logDir ($projectName + '.log')
 $projectFile = Join-Path $projectDir ($projectName + '.gpr')
 $completeMarker = Join-Path $root 'progress.json'
+$workerLockPath = Join-Path $projectDir ($projectName + '.worker.lock')
 
 if ($Status) {
     $progress = if (Test-Path -LiteralPath $completeMarker) { Get-Content -Raw -LiteralPath $completeMarker | ConvertFrom-Json } else { $null }
@@ -34,39 +35,43 @@ if ($Status) {
     $workerPid = if (Test-Path -LiteralPath $pidFile) { [int](Get-Content -Raw -LiteralPath $pidFile) } else { 0 }
     $running = $false
     if ($workerPid -gt 0) { $running = [bool](Get-Process -Id $workerPid -ErrorAction SilentlyContinue) }
-    [pscustomobject]@{ progress = $progress; workerPid = $workerPid; workerRunning = $running; sha256 = $hash; input = $BinaryPath; log = $log; output = $root; projectExists = (Test-Path -LiteralPath $projectFile) } | ConvertTo-Json -Depth 5
+    $projectLock = Test-Path -LiteralPath ($projectFile + '.lock')
+    $customLock = Test-Path -LiteralPath $workerLockPath
+    $logInfo = if (Test-Path -LiteralPath $log) { Get-Item -LiteralPath $log | Select-Object Length,LastWriteTime } else { $null }
+    [pscustomobject]@{ progress = $progress; workerPid = $workerPid; workerRunning = $running; sha256 = $hash; input = $BinaryPath; log = $log; logInfo = $logInfo; output = $root; projectExists = (Test-Path -LiteralPath $projectFile); projectLockPresent = $projectLock; customWorkerLockPresent = $customLock } | ConvertTo-Json -Depth 5
     exit 0
 }
 
 if (-not $Worker) {
+    New-Item -ItemType Directory -Force -Path $logDir,$projectDir,$root | Out-Null
     if (Test-Path -LiteralPath $completeMarker) {
         $prior = Get-Content -Raw -LiteralPath $completeMarker | ConvertFrom-Json
         if ($prior.state -in @('complete','complete-with-failures')) {
             [pscustomobject]@{ status='already-complete'; progress=$prior; sha256=$hash; output=$root } | ConvertTo-Json -Depth 5
             exit 0
         }
-    }
-    New-Item -ItemType Directory -Force -Path $logDir,$projectDir,$root | Out-Null
-    if (-not (Test-Path -LiteralPath $completeMarker)) {
-        Set-Content -LiteralPath $completeMarker -Value (@{ state='launched'; input_sha256=$hash; input=$BinaryPath; started=(Get-Date).ToString('o') } | ConvertTo-Json) -NoNewline
-    } else {
-        $prior = Get-Content -Raw -LiteralPath $completeMarker | ConvertFrom-Json
-        if ($prior.state -eq 'launched') {
-            Set-Content -LiteralPath $completeMarker -Value (@{ state='launched'; input_sha256=$hash; input=$BinaryPath; started=(Get-Date).ToString('o') } | ConvertTo-Json) -NoNewline
+        $existingPidPath = Join-Path $root 'worker.pid'
+        $existingPid = if (Test-Path -LiteralPath $existingPidPath) { [int](Get-Content -Raw -LiteralPath $existingPidPath) } else { 0 }
+        if ($existingPid -gt 0 -and (Get-Process -Id $existingPid -ErrorAction SilentlyContinue)) {
+            [pscustomobject]@{ status='already-running'; pid=$existingPid; progress=$prior; sha256=$hash; output=$root } | ConvertTo-Json -Depth 5
+            exit 0
         }
     }
+    $state = if (Test-Path -LiteralPath $completeMarker) { (Get-Content -Raw -LiteralPath $completeMarker | ConvertFrom-Json).state } else { 'queued' }
+    Set-Content -LiteralPath $completeMarker -Value (@{ state='launching'; previous_state=$state; input_sha256=$hash; input=$BinaryPath; started=(Get-Date).ToString('o') } | ConvertTo-Json) -NoNewline
     $workerArguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$($MyInvocation.MyCommand.Path)`"",'-Worker','-BinaryPath',"`"$BinaryPath`"",'-GhidraSupport',"`"$GhidraSupport`"",'-Workspace',"`"$Workspace`"")
     $workerOut = Join-Path $logDir ($projectName + '.launcher.stdout.log')
     $workerErr = Join-Path $logDir ($projectName + '.launcher.stderr.log')
     $proc = Start-Process -FilePath 'powershell.exe' -ArgumentList $workerArguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $workerOut -RedirectStandardError $workerErr
     New-Item -ItemType Directory -Force -Path $root | Out-Null
     Set-Content -LiteralPath (Join-Path $root 'worker.pid') -Value $proc.Id -NoNewline
+    Set-Content -LiteralPath $completeMarker -Value (@{ state='launched'; previous_state=$state; input_sha256=$hash; input=$BinaryPath; started=(Get-Date).ToString('o'); worker_pid=$proc.Id } | ConvertTo-Json) -NoNewline
     [pscustomobject]@{ pid = $proc.Id; input = $BinaryPath; sha256 = $hash; log = $log; launcherErrorLog = $workerErr; output = $root; project = (Join-Path $projectDir $projectName) } | ConvertTo-Json
     exit 0
 }
 
 New-Item -ItemType Directory -Force -Path $logDir,$projectDir,$root,(Join-Path $root 'functions'),$ghidraProfile | Out-Null
-$lockPath = Join-Path $projectDir ($projectName + '.worker.lock')
+$lockPath = $workerLockPath
 try { $lockStream = [IO.File]::Open($lockPath,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None) }
 catch { throw "Another worker holds the project lock ($lockPath). Check -Status and wait for that process before resuming." }
 try {
@@ -100,3 +105,4 @@ exit $exitCode
 } finally {
     if ($lockStream) { $lockStream.Dispose() }
 }
+
