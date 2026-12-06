@@ -143,3 +143,15 @@ Fixes confirmed in the successful run: normalized absolute workspace, .NET-compa
 
 Earlier unsuccessful attempts included stale `.rep` data, script import/compile errors and wrong process target; their generated logs remain local and ignored. Never infer success from launcher exit alone: require `progress.json` terminal state and expected TSV/function files.
 
+## Stock Ghidra comparison (2026-12-06)
+
+On the same host and Ghidra 12.1.3, `party_cave.elf` (18,744 bytes, SHA-256 `111351bdcf077d3861cfceadc150659a9e8d182070760f8cacf7bcc3850e9bb6`), with `-max-cpu 4`:
+
+- Stock headless import/analysis without an exporter: 19.24 seconds.
+- Modified cold import plus inventory: 23.32 seconds; repeated clean run 23.60 seconds. It produced the inventory for 4 procedures and string/xref tables.
+- Modified resumed deep decompilation: 23.59 seconds; 4/4 pseudocode functions, zero failures.
+
+The modified load/inventory path is ~21% slower than stock import on this tiny binary because it performs more work. Full inventory plus decompilation is ~46.9 seconds including cold import. This is not an apples-to-apples speed win: stock run did not emit those outputs. Current proven benefit is persistent resumability and unattended evidence export; speedup is unproven. Run folders/logs stay in ignored `rea-work/speed-compare/`.
+
+A clean test also verified the runner now handles Ghidra's mixed UTF-8/UTF-16 Windows log and automatically writes the successful-import marker.
+
