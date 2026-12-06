@@ -2,6 +2,15 @@
 
 Newest entries first. See docs/WORKFLOW.md for the required format.
 
+## 2026-12-06 — REA batch queue and workspace cross-check
+- Task: Preserve the full user-supplied 12.20 artifact list and the remaining snapshot/reanalysis work while the ShellCore string inventory is still active.
+- Status: Added docs/notes/2026-12-06-rea-artifact-work-queue.md with all 30 inputs, unique local snapshot names, completed-but-unsnapshotted artifacts, pending items, analysis order, and evidence rules. ShellCore remains the only active REA target; the second string-inventory request is still pending and the evidence bundle currently has zero completed records. The existing ShellCore snapshot is only a metadata checkpoint.
+- Read-only source cross-check: The attached local checkout reports commit 33741bd ("Initial commit: PS5 offline party payload with voice probe scaffold") and its source/ROADMAP differ from GitHub main's current probe and task tracking. No code was changed or treated as current GitHub implementation. Reconcile the checkout before any source edits.
+- Snapshot reminder: The prior DiscordAccessor, Party Daemon eboot, and libdiscord analyses have reports but no saved REA snapshots; the queue schedules those artifacts for reopening and snapshot verification after ShellCore.
+- Evidence: REA session status reports Ghidra 12.1.3, ShellCore open, cleanup_pending=false; get_evidence_bundle(detail=summary) returned zero retained records at this checkpoint. No SDK build or console validation was run.
+- Next: Keep waiting on the existing ShellCore inventory; after it returns, preserve evidence, complete targeted function tracing, overwrite and reload the non-empty snapshot, then advance through the queued artifacts.
+  
+
 ## 2026-12-06 — ShellCore REA analysis checkpoint
 - Task: String-first REA analysis of the supplied 12.20 SceShellCore.elf, using prior DiscordAccessor/Party Daemon/libdiscord maps to prioritize cross-references and console probe locations.
 - Status: REA opened the x86-64 ELF and recorded SHA-256 ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af. Full string inventory remains pending; no inventory count or function findings yet.
