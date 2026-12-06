@@ -6,6 +6,8 @@
 
 The expected benefit is shared process startup, language/compiler initialization, and project setup across files. Analyzer work for every file still runs. `-MaxCpu` defaults to 4 based on the local measurements; increasing it is not assumed to help.
 
+Deep mode now recognizes that function decompilations are independent tasks. It uses Ghidra's `ParallelDecompiler` and a bounded worker pool for more than 31 pending functions, while small jobs stay serial to avoid queue/pool overhead. The default `-DecompileStrategy auto` selects this behavior; `serial` and `parallel` are available for controlled comparisons. The worker limit follows `-MaxCpu`. Existing per-function outputs are skipped and every new C file is written atomically.
+
 Example:
 
 ```powershell
@@ -29,9 +31,16 @@ Host: Windows, Ghidra 12.1.3, `-max-cpu 4`; two small ELF cave objects (18,680 a
 
 Against the comparable existing batch workflow, the measured two-file inventory job took 43.12 s less (65.6% lower wall time, about 2.9x the files per wall-clock time). This is a small two-file workload and not a universal speedup claim. The stock 21.45 s run lacks the export step, so it is only an import/analysis control; it is not a like-for-like comparison. The new runner's own 22.567 s includes inventory exports and finished both outputs. The earlier 1.45 MB single-file comparison still showed no established full-analysis speedup (79.24 s modified vs 74.04 s warm stock); this optimization targets amortizing per-process overhead across a collection.
 
+### Independent function work
+
+Controlled deep-export comparison used the same saved/analyzed Ghidra project for the 1,450,208-byte `ps5_udpvoice.elf` (SHA-256 `dd5bf3bdb4032d497afd2b2b2ab8ce3a537714fec1b5e64b0df6b215f1801a19`), Ghidra 12.1.3, identical decompiler options, and separate output directories. Serial decompilation completed 3,381/3,381 functions in 61.347 s. Four-worker parallel decompilation completed 3,381/3,381 in 26.889 s: 34.458 s less, a 56.2% reduction (2.28x faster). Both reported zero failures, and SHA-256 comparison of every generated C file found zero content differences. A repeat parallel run took 25.127 s with the same output hashes. The command-level comparison, which also includes Ghidra startup and the same inventory/call exports, was 85.31 s serial versus 49.927 s parallel.
+
+The small-workload policy was checked on the two cave ELFs with nine functions total. `auto` selected serial and completed deep export in 23.016 s end-to-end; forced parallel took 25.435 s in a separate run. The total includes full import/analysis and so has normal run variation, but the per-export timing confirms the work is too small to amortize pool overhead. Automatic mode therefore stays serial under 32 pending functions. Strings, string xrefs, procedures, and call edges were verified unchanged after combining the string and xref scans into one data traversal.
+
 ## Limits and next measurement
 
 - One JVM serializes Ghidra's import/analysis per input in this observed run. It reduces repeated setup; it does not make one unusually expensive binary's analyzer faster.
+- Parallel decompilation speeds the independent deep-export stage on the measured 3,381-function binary; it does not make Ghidra's initial auto-analysis run 2.28x faster. On that file, the full first-run path including import and analysis was 113.752 s.
 - For a one-file job, use the single-file runner; multi-import offers no startup amortization.
 - `-Deep` may increase memory and elapsed time substantially; benchmark it separately before selecting concurrency.
 - Next compare the same 2, 4, and 8 inputs through one multi-import invocation and the bounded worker batch, including export completion and peak working set. Keep full analyzers enabled in both arms.
