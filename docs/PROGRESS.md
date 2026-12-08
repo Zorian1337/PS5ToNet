@@ -2,6 +2,19 @@
 
 Newest first. Every entry should include status, evidence, limitations, and a concrete next action.
 
+## 2026-12-08 — P1 installer fail-closed and cave null guards
+
+- **Status:** implemented on branch `agent/p1-fail-closed`; SDK compile and full CMake link passed, no console run.
+- **Roadmap:** P1 — Make probe results trustworthy.
+- **Installer (`src/party_unlock.cpp`):** `select_offsets()` now returns `nullopt` for any firmware other than 0x1320/0x1360, so unknown firmware injects no cave and installs no hooks. `write_detour()` checks null args, mapped target window, prologue plausibility, already-patched bytes, `mprotect` and `copyin`. `install_trampoline_detour()` checks every step. `find_safe_cave_addr()` and `inject_cave()` fail closed instead of writing at `mod_base + 0x1000`. `init()` tracks one `ok` across cave population and every Party Daemon / Shell UI hook and returns failure if any step fails.
+- **Caves:** hook bodies null-guard every context function pointer (`fn_on_csus_resp`, `fn_get_cur_sec`, `orig_get_user_ctx`, `orig_get_avail_tramp`, `mono_*`). Layouts and static asserts unchanged.
+- **Evidence:** `prospero-clang`/`prospero-clang++` compile of both caves and syntax check of `party_unlock.cpp`/`udp_client.cpp` pass. Full build command: `cmake -S . -B /tmp/ps5udp-build -G Ninja -DPS5_PAYLOAD_SDK=/opt/ps-payload-sdk/ps5 -DCMAKE_C_COMPILER=$SDK/bin/prospero-clang -DCMAKE_CXX_COMPILER=$SDK/bin/prospero-clang++ && cmake --build /tmp/ps5udp-build` completed with exit 0 and produced `ps5_udpvoice.elf` (1,482,712 bytes, ELF64 x86-64 FreeBSD PIE, BuildID `d90dc991e328cfda75a2c4ee391987cd`), SHA-256 `a7608dddaf1995b60635153c05c661e9bdede07d257cf1113ea114d4d61e852a`. The `cannot find entry symbol _start` warnings come from the freestanding cave objects and are expected.
+- **Evidence gaps (not fixed):** exact per-firmware expected-byte tables, module build/fingerprint identity, 12-byte instruction-boundary verification, and the unpopulated cave context slots (`fn_str_assign_heap` 0x18, `fn_get_cur_sec` 0x20, `mono_domain_get`/`mono_string_new`/`mono_gc_wbarrier` 0x10/0x18/0x20, `fn_on_np_state` 0x30). Details in `docs/notes/2026-12-08-p1-installer-hardening.md`.
+- **Decision record:** `docs/decisions/0001-installer-fail-closed.md`.
+- **Limitation:** the token hooks are safe but incomplete; `hook_get_token` is a no-op until the `mono_*` entry points are resolved, so no Discord token is injected yet. Do not describe the payload as token-injecting.
+- **Next:** finish the full SDK link, then run a controlled console pass (rung 4) to confirm unknown firmware installs nothing and each hook logs success/failure. After that, resolve the `mono_*` and time helpers with verified dumps and add module fingerprint identity.
+
+
 ## 2026-12-06 — Ghidra exporter status visibility
 
 - Added explicit phase messages and Ghidra task progress for inventory, call-edge export, and decompilation; the script console prints start and terminal summaries including counts and output path.

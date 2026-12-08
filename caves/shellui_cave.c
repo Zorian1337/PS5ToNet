@@ -91,6 +91,7 @@ void *hook_get_avail(void *self, void *arg1) {
     force_avail_fields(self);
     maybe_autostart(self);
     fn_get_avail_orig orig = (fn_get_avail_orig)g_ctx.orig_get_avail_tramp;
+    if (!orig) return 0;
     return orig(self, arg1);
 }
 
@@ -110,6 +111,9 @@ void hook_get_token(void *self, void *cancel_tok) {
     fn_mono_domain_get dom_get = (fn_mono_domain_get)g_ctx.mono_domain_get;
     fn_mono_string_new str_new = (fn_mono_string_new)g_ctx.mono_string_new;
     fn_mono_gc_wbarrier wb     = (fn_mono_gc_wbarrier)g_ctx.mono_gc_wbarrier;
+
+    /* All three must be configured before we can build managed strings safely. */
+    if (!dom_get || !str_new || !wb) return;
 
     void *dom = dom_get();
     void *m_tok  = str_new(dom, (const char *)g_ctx.token);

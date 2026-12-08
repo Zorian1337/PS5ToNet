@@ -62,6 +62,17 @@ static void assign_std_string(uint8_t *str_obj, const volatile char *src) {
         *(uint64_t *)(str_obj + 0x18) = 0xf;
     } else {
         fn_str_assign_heap assign_heap = (fn_str_assign_heap)g_ctx.fn_str_assign_heap;
+        if (!assign_heap) {
+            /* No heap assigner configured: keep the value in SSO storage by
+             * truncating instead of calling a null function pointer. */
+            for (uint64_t i = 0; i < 15; i++) {
+                str_obj[i] = (uint8_t)src[i];
+            }
+            str_obj[15] = 0;
+            *(uint64_t *)(str_obj + 0x10) = 15;
+            *(uint64_t *)(str_obj + 0x18) = 0xf;
+            return;
+        }
         assign_heap(str_obj, len, (const char *)src);
     }
 }
@@ -71,6 +82,9 @@ __attribute__((used))
 void hook_join_start(void *req) {
     g_ctx.cnt_join_start++;
     if (!req) return;
+    /* Without a response callback we cannot complete the handshake; bail out
+     * before mutating state rather than calling a null pointer. */
+    if (!g_ctx.fn_on_csus_resp) return;
     uint8_t *p = (uint8_t *)req;
     if (*(uint32_t *)(p + 0x18) != 0) return;
 
@@ -94,6 +108,11 @@ __attribute__((used))
 int32_t hook_get_user_ctx(void *core, uint32_t user_id, uint64_t *out) {
     g_ctx.cnt_get_user_ctx++;
     fn_get_user_ctx_orig orig = (fn_get_user_ctx_orig)g_ctx.orig_get_user_ctx;
+    if (!orig) {
+        /* Trampoline missing: still satisfy the hook's contract. */
+        if (out) *out = 0x1337133713371337ULL;
+        return 0;
+    }
     int32_t rc = orig(core, user_id, out);
     if (rc < 0 && out) {
         *out = 0x1337133713371337ULL;
@@ -117,7 +136,9 @@ int32_t hook_token_job_run(void *job) {
     assign_std_string(p + 0x110, g_ctx.token_type);
 
     fn_get_cur_sec get_sec = (fn_get_cur_sec)g_ctx.fn_get_cur_sec;
-    *(uint64_t *)(p + 0x130) = get_sec();
+    if (get_sec) {
+        *(uint64_t *)(p + 0x130) = get_sec();
+    }
     *(uint64_t *)(p + 0x138) = 0x7fffffffULL;
     return 0;
 }

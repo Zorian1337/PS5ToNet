@@ -11,8 +11,8 @@ Agents read `AGENTS.md`, this roadmap and `docs/REA-LARGE-BINARY-WORKFLOW.md` be
 ## Current implementation
 
 - Payload build and cave generation are defined by `CMakeLists.txt` and `cmake/gen_caves.py`.
-- `src/party_unlock.cpp` locates Party Daemon/Shell UI, injects caves and installs firmware-offset detours. It currently supports nominal 13.20/13.60 offsets and falls back to 13.20 for other versions; this must fail closed before trusting any runtime results.
-- Party and Shell UI cave sources expose current join and availability/token hook paths. `PartyUnlock` polls a join flag and aggregate counters.
+- `src/party_unlock.cpp` locates Party Daemon/Shell UI, injects caves and installs firmware-offset detours. It supports only nominal 13.20/13.60 offsets and now fails closed on any other firmware: `select_offsets` returns `nullopt`, and no cave is injected or hook installed. Prologue plausibility, already-patched detection, mapped-target checks and per-hook results are enforced; exact expected-byte tables and module-identity fingerprints remain an evidence gap (`docs/notes/2026-12-08-p1-installer-hardening.md`).
+- Party and Shell UI cave sources expose current join and availability/token hook paths. `PartyUnlock` polls a join flag and aggregate counters. Cave hook bodies null-guard every context function pointer, so an unpopulated slot is a no-op instead of a null call in a system process.
 - `src/udp_client.*` and `src/udpvoice_proto.*` implement a custom UDP voice protocol; `src/ps5_audio.*` provides capture/playback.
 - Current code is a prototype. Build success, supported firmware, hook integrity, controlled-console telemetry and native UI/server compatibility are not established by this roadmap.
 
@@ -42,6 +42,8 @@ Done when inventory and function output are complete or failures are enumerated,
 Before runtime use, harden installer firmware allowlisting, module identity, expected-byte/prologue checks, every memory-operation result, and per-hook installation status. Unknown firmware and mismatched code must fail closed. Build and review on a controlled setup before interpreting counters.
 
 Done when an unsupported or mismatched target installs no hooks and controlled logs distinguish each install/read failure from success.
+
+Status (2026-12-08, branch `agent/p1-fail-closed`): the installer now fails closed on unknown firmware, validates mapped targets and plausible/not-already-patched prologues, checks every `mdbg_copyin`/`mprotect`/detour result, logs per-hook install status, and refuses cave placement when vmmap cannot prove a segment. Cave hook bodies were hardened with null guards. Remaining P1 evidence gaps: exact per-firmware expected-byte tables, module build/fingerprint identity, instruction-boundary verification for the 12-byte detour, and populating the cave context slots that the token hooks need. Build validated with the real PS5 Payload SDK (validation rung 3); no console run.
 
 ### P2 — Passive Party Daemon and Shell UI lifecycle evidence
 
