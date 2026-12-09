@@ -2,6 +2,15 @@
 
 Newest first. Every entry should include status, evidence, limitations, and a concrete next action.
 
+## 2026-12-08 — Handoff 2: endpoint config, 13.60 check, Windows build
+
+- Status: endpoint configuration implemented; `13.60` offset table confirmed present; `ps5_udpvoice.elf` builds cleanly on Windows.
+- `uv::load_default_config()` now loads `/data/ps5tonet/server.conf` first, falling back to `/data/ps5_udpvoice.ini`, then built-in defaults. Server IP/port and nickname can change without a rebuild. See `docs/notes/2026-12-08-handoff-2-endpoint-and-build.md`.
+- 13.60: `src/party_unlock.cpp` has `kOffsets1360` (`pd_on_csus_resp = 0x216a80`, `csus_by_ptr = true`) selected at/firmware `>= 0x1360`. Caves carry no firmware offsets. Still unverified on a live console.
+- Build: added `cmake/prospero-win-toolchain.cmake` and updated `cmake/gen_caves.py` (`ld.lld` direct link) to work around the SDK's Windows clang wrapper. `build-win/ps5_udpvoice.elf`, 1,446,080 bytes, zero errors.
+- Not done: firewall rule for inbound UDP 4203 still needs an elevated shell ("Access is denied").
+- Next: apply the firewall rule as admin; verify `0x216a80` on a 13.60 console.
+
 ## 2026-12-06 — Ghidra exporter status visibility
 
 - Added explicit phase messages and Ghidra task progress for inventory, call-edge export, and decompilation; the script console prints start and terminal summaries including counts and output path.

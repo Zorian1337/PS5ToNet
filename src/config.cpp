@@ -52,4 +52,18 @@ AppConfig load_config(const char* path) {
     return cfg;
 }
 
+AppConfig load_default_config() {
+    static const char* const kPaths[] = {
+        "/data/ps5tonet/server.conf",
+        "/data/ps5_udpvoice.ini",
+    };
+    for (const char* path : kPaths) {
+        std::ifstream probe(path);
+        if (probe.is_open()) {
+            return load_config(path);
+        }
+    }
+    return AppConfig{};
+}
+
 } // namespace uv

@@ -2,19 +2,27 @@
 """Compile PS5 position-independent hook caves and emit caves_embed.hpp."""
 
 import argparse
+import os
 import pathlib
 import shutil
 import subprocess
 import sys
 
 
+def _runnable(path: pathlib.Path) -> bool:
+    """Skip the SDK's POSIX shell wrappers when running on Windows."""
+    if os.name != "nt":
+        return True
+    return path.suffix.lower() in (".exe", ".cmd", ".bat")
+
+
 def resolve_tool(sdk_dir: pathlib.Path, names: list[str]) -> str:
     for name in names:
-        cand = sdk_dir / "bin" / name
-        if cand.exists():
-            return str(cand)
+        for cand in (sdk_dir / "bin" / name, sdk_dir / "win" / name):
+            if cand.exists() and _runnable(cand):
+                return str(cand)
         found = shutil.which(name)
-        if found:
+        if found and _runnable(pathlib.Path(found)):
             return found
     raise FileNotFoundError(f"None of {names} found in {sdk_dir / 'bin'} or PATH")
 
@@ -50,6 +58,9 @@ def build_cave(
     cc: str,
     objcopy: str | None,
     nm: str,
+    target_flags: list[str],
+    ld_flag: str,
+    ld: str | None = None,
 ) -> tuple[bytes, dict[str, int]]:
     obj = out_dir / f"{name}.o"
     elf = out_dir / f"{name}.elf"
@@ -58,6 +69,7 @@ def build_cave(
     subprocess.run(
         [
             cc,
+            *target_flags,
             "-O2",
             "-fPIC",
             "-fPIE",
@@ -77,17 +89,13 @@ def build_cave(
         check=True,
     )
 
-    subprocess.run(
-        [
-            cc,
-            "-nostdlib",
-            f"-Wl,-T,{ld_script}",
-            str(obj),
-            "-o",
-            str(elf),
-        ],
-        check=True,
-    )
+    if ld is not None:
+        # Windows: the SDK's prospero-lld shim injects main.script, which
+        # conflicts with the cave linker script, so call ld.lld directly.
+        link_cmd = [ld, "-m", "elf_x86_64_fbsd", "-T", str(ld_script), str(obj), "-o", str(elf)]
+    else:
+        link_cmd = [cc, *target_flags, "-nostdlib", ld_flag, str(obj), "-o", str(elf)]
+    subprocess.run(link_cmd, check=True)
 
     elf_to_flat_bin(elf, bin_file, objcopy)
 
@@ -113,7 +121,16 @@ def main() -> int:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     args.header.parent.mkdir(parents=True, exist_ok=True)
 
-    cc = resolve_tool(args.sdk, ["prospero-clang", "prospero-clang.cmd", "clang"])
+    if os.name == "nt":
+        # The SDK's Windows wrapper derives its linker sysroot from the compiler
+        # install path and appends an extra crt1.o, so invoke clang directly.
+        # The driver also injects "--default-script main.script"; overriding it
+        # is the only way to make the cave linker script take effect here.
+        cc = resolve_tool(args.sdk, ["clang"])
+        target_flags = ["-target", "x86_64-sie-ps5", f"--sysroot={args.sdk}"]
+    else:
+        cc = resolve_tool(args.sdk, ["prospero-clang", "clang"])
+        target_flags = []
     nm = resolve_tool(args.sdk, ["prospero-nm", "llvm-nm", "nm"])
     try:
         objcopy = resolve_tool(args.sdk, ["prospero-objcopy", "llvm-objcopy", "objcopy"])
@@ -121,6 +138,12 @@ def main() -> int:
         objcopy = None
 
     ld_script = args.caves_dir / "cave.ld"
+    if os.name == "nt":
+        ld_flag = ""
+        ld = resolve_tool(args.sdk, ["ld.lld"])
+    else:
+        ld_flag = f"-Wl,-T,{ld_script}"
+        ld = None
     specs = [("shellui_cave", "SH"), ("party_cave", "PD")]
 
     lines = [
@@ -135,7 +158,7 @@ def main() -> int:
 
     for name, prefix in specs:
         src = args.caves_dir / f"{name}.c"
-        data, syms = build_cave(name, src, ld_script, args.out_dir, cc, objcopy, nm)
+        data, syms = build_cave(name, src, ld_script, args.out_dir, cc, objcopy, nm, target_flags, ld_flag, ld)
         for sym, off in sorted(syms.items(), key=lambda kv: kv[1]):
             if sym.startswith("hook_"):
                 lines.append(

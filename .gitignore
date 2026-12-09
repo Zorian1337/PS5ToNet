@@ -4,4 +4,7 @@
 __pycache__/
 *.py[cod]
 
+# Local build trees (the SDK build dir is host-specific)
+/build-win/
+
 

@@ -14,6 +14,8 @@ Agents read `AGENTS.md`, this roadmap and `docs/REA-LARGE-BINARY-WORKFLOW.md` be
 - `src/party_unlock.cpp` locates Party Daemon/Shell UI, injects caves and installs firmware-offset detours. It currently supports nominal 13.20/13.60 offsets and falls back to 13.20 for other versions; this must fail closed before trusting any runtime results.
 - Party and Shell UI cave sources expose current join and availability/token hook paths. `PartyUnlock` polls a join flag and aggregate counters.
 - `src/udp_client.*` and `src/udpvoice_proto.*` implement a custom UDP voice protocol; `src/ps5_audio.*` provides capture/playback.
+- Server endpoint is runtime-configurable: `uv::load_default_config()` reads `/data/ps5tonet/server.conf`, then `/data/ps5_udpvoice.ini`, else built-in defaults (host/port/nickname; no rebuild to switch servers).
+- Windows builds use `cmake/prospero-win-toolchain.cmake` (direct clang + `ld.lld`) because the SDK's `win\prospero-clang.cmd` wrapper misresolves `--sysroot` under space-containing LLVM paths; `build-win/` is the local build tree.
 - Current code is a prototype. Build success, supported firmware, hook integrity, controlled-console telemetry and native UI/server compatibility are not established by this roadmap.
 
 ## Research and tool workflow
