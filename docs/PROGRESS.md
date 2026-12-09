@@ -138,4 +138,24 @@ The single-file 1.45 MB full-analysis comparison remains unresolved (modified 79
 ## 2026-12-06 — Ghidra Script Manager access
 
 `tools/rea/ExportReaCheckpoint.java` supports interactive use from Ghidra's Script Manager without changing normal analyzer settings. Add `tools/rea` as a script directory, run `ExportReaCheckpoint`, and select inventory/deep export, worker count and serial/parallel strategy. The interactive flow is described in `GHIDRA-CHECKPOINT-EXPORTER.md`. This improves access to the resumable export/decompile workflow; initial import and auto-analysis remain separate performance work. No test-only sample binary, converted sample, snapshot, or per-function output belongs in GitHub.
+## 2026-12-08 - Party unlock hook installation hardened (branch `agent/harden-hooks`)
 
+Roadmap item: P1 - Make probe results trustworthy.
+
+Outcome: `PartyUnlock::init()` now fails closed instead of patching a wrong-firmware address.
+
+- `select_offsets()` exact-matches `0x1320`/`0x1360` and returns `std::nullopt` otherwise; the `>= 0x1320` and final 13.20 fallbacks are gone. Unsupported firmware installs no hooks and logs the detected version.
+- Every patch target has an expected prologue prefix (from the ps5-discord-ng reference `FW_PROFILES`). All targets are verified with `mdbg_copyout` before any write; one mismatch aborts the whole install with no partial patching.
+- `kernel_mprotect`/`mdbg_copyin`/trampoline-pointer writes now check return values and abort on failure.
+- Trampolines are rebuilt, not byte-copied: `pd_get_user_ctx` (`mov r14,[rip+disp]`) and `sh_get_availability_info` (`cmp byte [rip+disp],0`) contain RIP-relative operands. Both now `movabs` the absolute canary (`pd_base+0xB62798`) / availability-flag (`da_base+0x118C13` / `0x118C19`) address, then jump to `target+prologue_len`.
+- `pd_discord_join` (`0x9290`) has no reference prologue; it is installed only after a canonical-function-entry check and logged as UNVERIFIED. A failed check skips the hook.
+
+Evidence note: the 13.60 `pd_on_csus_resp` value `0x216a80` is not backed by any dump/hash/note in this repository; it is taken from the reference payload's 13.60 profile. 13.60 also differs from 13.20 in `pd_join_start`/`pd_on_csus`/`pd_get_userctx`/`pd_token_job`/`pd_get_sec` and the `da_*` offsets, so the old assumption that only one offset differed was wrong.
+
+Build (Windows, PS5 payload SDK): `cmake --build build-win` -> `build-win/ps5_udpvoice.elf` 1,480,328 bytes, 0 errors; only pre-existing unused `-L` linker-path warnings. SHA-256 `AFD249975367DA3837390049E2122DC41DF6EAF6345C39F78206CD48C30AA4DC`.
+
+Config: `load_default_config()` reads `/data/ps5tonet/server.conf` then `/data/ps5_udpvoice.ini`, else defaults `192.168.68.40:4203`. To reach the server at `192.168.12.212:4203` the console needs a file containing `host = 192.168.12.212` and `port = 4203` (defaults otherwise point at 192.168.68.40).
+
+Not run: no console validation. The 13.60 prologue bytes and offsets have not been confirmed against a live dump or the 13.60 console at 192.168.12.228.
+
+Next: capture the real 13.60 prologue bytes (or a dump of the four party/daemon targets) on the console, then load the rebuilt ELF and read the `probe:` / `probe.party` / `probe.shellui` lines to confirm each hook installed and fires.

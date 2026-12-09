@@ -45,6 +45,15 @@ Before runtime use, harden installer firmware allowlisting, module identity, exp
 
 Done when an unsupported or mismatched target installs no hooks and controlled logs distinguish each install/read failure from success.
 
+Status (2026-12-08, branch `agent/harden-hooks`): code side complete and building; console validation outstanding.
+
+- Firmware selection is exact-match only (`0x1320`, `0x1360`); any other version returns no offsets and `init()` installs no hooks.
+- Every hook target carries an expected prologue byte prefix, checked with `mdbg_copyout` before any write. All prologues are verified first; if any mismatch, nothing is patched.
+- `kernel_mprotect`, `mdbg_copyin` and trampoline-pointer writes now have their return values checked and abort installation on failure.
+- The two trampolines were rebuilt from verified prologues instead of copying bytes: both prologues contain RIP-relative operands (`mov r14,[rip+…]` in `pd_get_user_ctx`, `cmp byte [rip+…],0` in `sh_get_availability_info`), so the absolute canary/flag addresses are loaded with `movabs`.
+- `pd_discord_join` (`0x9290`) has no reference prologue; it is installed only after a canonical-function-entry check and is logged as UNVERIFIED. See `docs/decisions/0001-hook-installation-fail-closed.md`.
+- 13.60 offsets are sourced from the ps5-discord-ng reference profiles, not from a this-project dump; the earlier `0x216a80` value was never verified here.
+
 ### P2 — Passive Party Daemon and Shell UI lifecycle evidence
 
 Add bounded counters for known hook invocation, argument validity categories, branch outcomes, original trampoline result categories, Shell UI availability/keep-alive outcomes, join flag transitions and audio/transport lifecycle. Add sequence/time correlation only with a defined event record. Do not log credentials, tokens, cookies, account/participant IDs, messages, audio, or raw memory.

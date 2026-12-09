@@ -11,6 +11,7 @@ struct PartyOffsets {
     uint64_t pd_get_user_ctx;
     uint64_t pd_token_job_run;
     uint64_t pd_discord_join;
+    uint64_t pd_canary_ptr;
     bool csus_by_ptr;
 
     uint64_t sh_on_np_state_changed;
@@ -20,6 +21,15 @@ struct PartyOffsets {
     uint64_t sh_get_account_link_status;
     uint64_t sh_get_csus_status;
     uint64_t sh_get_discord_access_token;
+    uint64_t da_avail_flag;
+
+    // Context helpers the caves call at runtime (must be populated or a hook
+    // dereferences a null function pointer).
+    uint64_t pd_str_assign_heap;
+    uint64_t pd_get_cur_sec;
+    uint64_t mono_domain_get;
+    uint64_t mono_string_new;
+    uint64_t mono_gc_wbarrier;
 };
 
 class PartyUnlock {
