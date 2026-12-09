@@ -2,6 +2,20 @@
 
 Newest first. Every entry should include status, evidence, limitations, and a concrete next action.
 
+## 2026-12-09 — Handoff 3: 13.60 offset probe ran on console; one blocker found
+
+- Status: probe implemented, built, and **executed on the 13.60 console**. 17 of 19 targets clean; `pd_discord_join` is a real blocker. No detour has been installed on hardware.
+- Full write-up: `docs/notes/2026-12-09-handoff-3-offset-probe.md`.
+- Added `src/probe_main.cpp` and a `PS5TONET_PROBE_ONLY` build of `src/party_unlock.cpp` that resolves `ScePartyDaemon/eboot.bin`, `SceShellUI/DiscordAccessor` and `libmonosgen-2.0`, then reads each 13.60 candidate offset's bytes and compares them with the expected prologues.
+- Safety: all `protect_range`/`write_*`/`patch_entry`/`write_detour*`/trampoline/`inject_cave` code and the `caves_embed.hpp` include are compiled out; the probe cannot call `kernel_mprotect` on a target process, write a detour, or inject a cave. (The SDK's own `so_open` still uses `kernel_mprotect` on the probing process while it links libraries; that is the loader, not the probe.)
+- **Console evidence (firmware `raw=0x13600007 -> 0x1360`):** all 3 module bases resolved, 0 `UNRESOLVED`; 9 prologue-verified hooks all `PASS`, 0 mismatches; report written to `/data/ps5tonet/probe_1360.log` (so `/data` *is* writable — the sink fallback was not needed). Source logs: `probe_1360.log` + `probe_1360_klog.txt`.
+- **`pd_on_csus_resp = 0x216a80` is now credible:** it resolves to a canonical function entry (`55 48 89 e5 41 57 41 56 41 54 53 48 83 ec 30`). This is structural confirmation at the right address, not proof it is the correct function — there is still no reference prologue to compare against.
+- **Blocker — `pd_discord_join` (`0x9290` -> `0x27515290`):** the bytes are `b8 18 00 00 00 45 39 7e 18 74 2e`, i.e. mid-function, not an entry. `verify_canonical_entry` refuses it, so on 13.60 the **party join trigger does not fire** while the rest of the install proceeds. Fail-closed is working as designed; the offset needs resolving, not the guard relaxing.
+- **False positive fixed:** the probe's old `is_function` flag treated all 19 sites as function entries, so `mono_domain_get` (a tail-call thunk that is only ever *called*, never detoured) reported `NOT-CANON` and made the verdict read `PROBLEMS`. Targets now declare `Hook` / `Call` / `Data` (10/7/2) and only genuine hook failures affect the verdict. Hex dumps also print only the bytes actually read, instead of a zeroed 16-byte tail that looked like real data.
+- Build: `build-win/ps5_udpvoice_probe.elf` 673,104 B (`C41B9636…EBAF8F2`), `build-win/ps5_udpvoice.elf` 1,480,472 B (`3CD42DE7…0222B6`), zero source warnings; only the toolchain's pre-existing unused `-L` warnings.
+- Limitations: reference prologues are still ps5-discord-ng derived; the probe verifies them, it does not supply ground truth. Candidate list covers every offset field that exists today (`da_*` is only `da_avail_flag`).
+- Next: resolve `pd_discord_join` (find the real enclosing entry for `0x27515290`, or add a documented mid-function hook with its own expected bytes), re-run the probe for a clean `VERDICT: PASS`, and only then attempt the patching build on console.
+
 ## 2026-12-08 — Handoff 2: endpoint config, 13.60 check, Windows build
 
 - Status: endpoint configuration implemented; `13.60` offset table confirmed present; `ps5_udpvoice.elf` builds cleanly on Windows.

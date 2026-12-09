@@ -5,3 +5,4 @@ Add one short Markdown file per durable architectural decision (suggested name: 
 Accepted records:
 
 - `0001-hook-installation-fail-closed.md` - exact-match firmware selection, prologue verification, checked memory operations, and rebuilt trampolines for hook installation.
+- `0002-probe-target-classification.md` - probe targets declare `Hook` / `Call` / `Data` so only genuine hook failures affect the verdict.
