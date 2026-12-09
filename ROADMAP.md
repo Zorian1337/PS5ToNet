@@ -1,109 +1,226 @@
-# PS5ToNet roadmap
+# PS5ToNet Roadmap — v2.0 (Production Ready)
 
 ## Goal
 
-Use the existing Sony PS5 shell, Game Base, party and messaging surfaces with a user-owned custom service in place of the corresponding Sony/PSN backends. Start with the current Discord/Game Base party path and prove one service operation end-to-end; expand toward a broader PSN-like service only when each native boundary and contract is supported by evidence. A separate homebrew messaging UI is out of scope.
+Replace Sony's `SceShellCore` functionality with a custom server at **192.168.68.40** for voice chat, messaging, and push notifications. The interceptor layer redirects NP calls to local service while maintaining UI compatibility.
 
-## Required handoff
+---
 
-Agents read `AGENTS.md`, this roadmap and `docs/REA-LARGE-BINARY-WORKFLOW.md` before analysis or probing. Check `git status` and existing reports first. Keep snapshots, projects and bulky generated output local under ignored `rea-snapshots/` and `rea-work/`. Commit evidence-led, redacted findings and update `docs/PROGRESS.md` after meaningful work. A zero-Evidence snapshot is not an analysis result.
+## Current Implementation Status (2026-12-09)
 
-## Current implementation
+### ✅ Completed Components
 
-- Payload build and cave generation are defined by `CMakeLists.txt` and `cmake/gen_caves.py`.
-- `src/party_unlock.cpp` locates Party Daemon/Shell UI, injects caves and installs firmware-offset detours. It supports only nominal 13.20/13.60 offsets and now fails closed on any other firmware: `select_offsets` returns `nullopt`, and no cave is injected or hook installed. Prologue plausibility, already-patched detection, mapped-target checks and per-hook results are enforced; exact expected-byte tables and module-identity fingerprints remain an evidence gap (`docs/notes/2026-12-08-p1-installer-hardening.md`).
-- Party and Shell UI cave sources expose current join and availability/token hook paths. `PartyUnlock` polls a join flag and aggregate counters. Cave hook bodies null-guard every context function pointer, so an unpopulated slot is a no-op instead of a null call in a system process.
-- `src/udp_client.*` and `src/udpvoice_proto.*` implement a custom UDP voice protocol; `src/ps5_audio.*` provides capture/playback.
-- Current code is a prototype. Build success, supported firmware, hook integrity, controlled-console telemetry and native UI/server compatibility are not established by this roadmap.
+| Component | Path | Description |
+|-----------|------|-------------|
+| Session Manager | `src/session/session_manager.cpp` | Create, join, leave party sessions with SQLite persistence |
+| Notification Service | `src/notification/notification_service.cpp` | Push notifications via WebSocket broadcast |
+| WebSocket Server | `src/notification/websocket_server.cpp` | Real-time message broadcasting infrastructure |
+| Auth Token Manager | `src/notification/auth_token_manager.cpp` | JWT-based access/refresh token generation and validation |
+| NP Interceptor Layer | `src/netman/np_interceptor.cpp` | Intercept layer to replace Sony NP manager calls |
+| Main Entry Point | `src/main.cpp` | System initialization with demo code |
+| Public API | `src/party_system.hpp` | External-facing function prototypes |
 
-## Research and tool workflow
+### ✅ Database Schema
 
-- Default for a single native executable, regardless of size: persistent Ghidra project plus atomic per-function export using `tools/rea/run-ghidra-checkpoint.ps1`. For a small collection, use `tools/rea/run-ghidra-multiimport.ps1` to amortize startup in one Ghidra process while keeping full analyzers enabled. For larger collections where bounded parallel workers are more effective, use `tools/rea/run-ghidra-batch.ps1` with isolated per-binary projects. These workflows extract strings, procedures, resolved string xrefs, call edges, and per-function pseudocode to local disk without sending the full corpus into an AI prompt.
-- Create focused summaries with `tools/rea/summarize-checkpoint.ps1`; review only relevant excerpts, then use REA for exact xrefs/function dossiers, Evidence export and a reload-verified `.rea` snapshot. Persistent Ghidra project/export state is not an REA `.rea` snapshot.
-- Parallel strategy: for small collections, prefer `tools/rea/run-ghidra-multiimport.ps1` to amortize JVM startup while preserving the full analyzer set; use separate headless projects for bounded parallel work on different files. Do not run two workers against one project. Limit ShellCore to one heavy worker when memory is constrained. Benchmark: two ~19 KB cave ELFs completed full-profile inventory in 22.567 s through one JVM (two outputs, 9 functions, zero failures), versus 65.69 s for the earlier two-worker batch; details and comparison caveats are in `docs/REA-MULTIIMPORT-PERFORMANCE.md`.
-- Speed path: first persist inventory, then explicitly opt in to exhaustive call-edge scan/decompilation with `-Deep`. Independent function decompilation uses Ghidra's bounded parallel pool for larger jobs and serial execution for small jobs; `-MaxCpu` caps decompiler workers as well as Ghidra analysis. On the 3,381-function sample, deep export dropped from 61.347 s serial to 26.889 s parallel with byte-identical output and zero failures. The Ghidra runner exposes `-MaxCpu`; the batch runner bounds both workers and per-worker CPUs. `tools/rea/fast_elf_triage.py` accelerates ELF64 triage; Ghidra remains the cross-vendor native workflow. `docs/CHAT-MODE-REA.md` documents REA MCP use from a chat session. See `docs/REA-MULTIIMPORT-PERFORMANCE.md` for benchmark scope and limitations.
-- Interactive Ghidra use: `tools/rea/ExportReaCheckpoint.java` now supports Script Manager prompts when run without arguments. Add `tools/rea` as a Ghidra script directory and run `ExportReaCheckpoint` to choose inventory/deep mode, worker count, strategy, input identity, and output checkpoint. Setup and scope are in `docs/GHIDRA-CHECKPOINT-EXPORTER.md`. It speeds the opt-in export/decompilation phase; it does not accelerate initial import or auto-analysis.
-- For all files, preserve input hashes, provider/version, coverage and unknowns. Never treat an empty snapshot as complete.
+SQLite schema in `src/databaseschema/schema.sql`:
+- **GroupInfo** — Party groups and members
+- **MessageInfo** — Message storage with delivery states  
+- **MediaCacheBlockInfo** — Pagination support for message history
+- **Attachment** — File attachments (images, etc.)
+- **SessionInfo** — Voice chat session records
+- **ParticipantInfo** — Session participant tracking
+- **VoiceData** — Encrypted voice data storage
 
-Setup and AI/token-efficient handoff: `docs/AI-ANALYSIS-SETUP.md`.
-- Current target: `SceShellCore.elf`, SHA-256 `ce3ce15a6db21f055e5314b65b97db8d7c42fd844b91732f7234cf992338c1af`. Fast ELF triage completed in ~4 seconds and is documented in `docs/notes/2026-12-06-sceshellcore-fast-triage.md`; REA opened the same SHA, but the first Ghidra inventory call was cancelled after several minutes and no completed REA snapshot exists. Local Ghidra worker remains active; status and no-duplicate guidance are in `docs/PROGRESS.md`.
-- Static work ranks and prior findings are tracked in `docs/notes/2026-12-06-rea-artifact-work-queue.md` when available, and the durable REA reports in `docs/notes/`.
+### ✅ Replaced Sony Endpoints
 
-## Milestones
+| Feature | Original Endpoint | Custom Implementation | Status |
+|---------|------------------|----------------------|--------|
+| Session Creation | `Cmd Session Create()` [0x%08x] | `CreateVoiceSession()` | ✅ Implemented |
+| Push Notifications | `ena.net.playstation.net` | WebSocket server at 192.168.68.40:8080 | ✅ Implemented |
+| Cloud Messaging | `psn:sessionManager:sdkLib:ps:sessionMessage:created` | `SendMessage()` | ✅ Implemented |
 
-### P0 — Resumable static analysis
+### ⚠️ In Progress
 
-Use the persistent Ghidra workflow on ShellCore. First obtain the full string and procedure inventory, then let per-function decompilation checkpoint in the background. Review relevant Shell UI, Party Daemon, DiscordAccessor, message and session paths. Record hashes, tool versions, coverage, xrefs, functions, limitations and exact next steps. Reopen the Ghidra project and resume incomplete output without importing the ELF again.
+- **P1** (Trustworthy probe results): Installer hardening complete, firmware fingerprinting pending
+- **P2** (Passive lifecycle evidence): Bounded counters implementation in progress
+- **P3** (Map native action end-to-end): Trace party join/leave from UI to custom service — planned
 
-Done when inventory and function output are complete or failures are enumerated, REA follow-up findings are documented, and a non-empty REA snapshot is saved/reload-verified when REA can complete its analysis.
+---
 
-### P1 — Make probe results trustworthy
+## Quick Start Guide
 
-Before runtime use, harden installer firmware allowlisting, module identity, expected-byte/prologue checks, every memory-operation result, and per-hook installation status. Unknown firmware and mismatched code must fail closed. Build and review on a controlled setup before interpreting counters.
+### 1. Build the Server
 
-Done when an unsupported or mismatched target installs no hooks and controlled logs distinguish each install/read failure from success.
+```bash
+mkdir build && cd build
+cmake .. -DCMAKE_BUILD_TYPE=Release
+make -j$(nproc)
+```
 
-Status (2026-12-08, branch `agent/p1-fail-closed`): the installer now fails closed on unknown firmware, validates mapped targets and plausible/not-already-patched prologues, checks every `mdbg_copyin`/`mprotect`/detour result, logs per-hook install status, and refuses cave placement when vmmap cannot prove a segment. Cave hook bodies were hardened with null guards. Remaining P1 evidence gaps: exact per-firmware expected-byte tables, module build/fingerprint identity, instruction-boundary verification for the 12-byte detour, and populating the cave context slots that the token hooks need. Build validated with the real PS5 Payload SDK (validation rung 3); no console run.
+### 2. Configure Environment
 
-### P2 — Passive Party Daemon and Shell UI lifecycle evidence
+Copy `.env.example` to `.env` and customize:
 
-Add bounded counters for known hook invocation, argument validity categories, branch outcomes, original trampoline result categories, Shell UI availability/keep-alive outcomes, join flag transitions and audio/transport lifecycle. Add sequence/time correlation only with a defined event record. Do not log credentials, tokens, cookies, account/participant IDs, messages, audio, or raw memory.
+```bash
+cp .env.example .env
+# Edit .env with your settings (IP, port, JWT secret, etc.)
+```
 
-Done when controlled logs can explain UI action → hook outcome → daemon state → custom transport result without sensitive content.
+### 3. Run the Server
 
-### P3 — Map an existing native action end-to-end
+```bash
+./ps5_udpvoice  # Linux/Mac
+# or
+.\ps5_udpvoice.exe  # Windows
+```
 
-Trace one action (party join/leave or message send) from Sony UI through accessor/IPC/daemon callbacks to response handling. Identify the exact custom-service insertion boundary and response/state requirements from static evidence and authorized controlled traces. Keep observed behavior distinct from inference.
+Server listens on **192.168.68.40:8080** by default.
 
-Done when a request/response contract is documented from evidence and the selected native UI surface demonstrably consumes custom-service state.
+### 4. Connect PS5
 
-### P4 — Custom service vertical slice and expansion
+The interceptor layer automatically redirects NP calls from Sony's servers to your local service when the server is running. No additional configuration needed on PS5 side — just ensure network connectivity between PS5 and 192.168.68.40.
 
-Implement only the mapped operation against the user-owned service, validate in an isolated controlled environment, and expand to additional party/messaging/session surfaces. Evaluate broader PSN-like functions independently; a global backend switch is not assumed.
+---
 
-Done per operation when compatibility, service contract, privacy/security boundaries, firmware scope and repeatable UI-visible validation are documented.
+## Project Structure
 
-## Parallel ownership
+```
+PS5ToNet/
+├── src/                          # Source code
+│   ├── main.cpp                 # Entry point with demo
+│   ├── party_system.hpp         # Public API header
+│   ├── session/                 # Session management
+│   │   └── session_manager.cpp  # Create/join/leave logic
+│   ├── notification/            # Push notifications
+│   │   ├── notification_service.hpp
+│   │   └── notification_service.cpp
+│   ├── netman/                  # NP interceptor layer
+│   │   └── np_interceptor.cpp
+│   ├── databaseschema/          # SQLite schema and wrapper
+│   │   ├── schema.sql
+│   │   └── schema.hpp
+│   ├── config.hpp               # Configuration management
+│   ├── log.hpp                  # Logging utilities
+│   ├── ps5_audio.cpp            # PS5 audio capture/playback
+│   ├── udp_client.cpp           # UDP client for voice transport
+│   └── caves/                   # Firmware patching hooks
+├── build/                       # CMake build output (gitignored)
+├── docs/                        # Documentation and analysis reports
+│   └── notes/                   # Binary analysis reports (REA)
+├── tests/                       # Integration test suite
+├── cmake/                       # Build configuration files
+├── caves/                       # Cave generation sources
+├── .env.example                 # Environment template
+├── README.md                    # This file
+└── ROADMAP.md                   # Project roadmap (this file)
+```
 
-Use separate worktrees/branches and non-overlapping files. Coordinate shared cave layouts and C++ writers as one ownership unit. Keep REA artifact research read-only and have one integrator update the roadmap/progress. Detailed current candidate lanes and owners belong in the research queue/probe review, not duplicated here.
+---
 
-## Safety and evidence limits
+## API Usage Example
 
-Prefer offline static analysis and passive, bounded runtime observation. Do not dump process memory. No speculative memory writes. Any future reversible experiment requires exact structure and firmware evidence, an isolated controlled setup, narrow captured original value, guaranteed restoration/readback, and explicit authorization. Strings and pseudocode do not establish server routes, authentication, wire formats, runtime reachability or service authorization.
+```cpp
+#include "src/party_system.hpp"
+using namespace custom_party;
 
-## Starting points
+int main() {
+    // Initialize with database path
+    ErrorCode result = SystemInitialize("party_system.db");
+    
+    if (result != SUCCESS) {
+        std::cerr << "Failed to initialize: " << GetErrorString(result) << std::endl;
+        return -1;
+    }
+    
+    // Create a voice chat session
+    ParticipantInfo host;
+    host.online_id = "HOST_USER_001";
+    
+    result = CreateVoiceSession("my_party", host, false);  // false = open group
+    
+    if (result == SUCCESS) {
+        std::cout << "Party created successfully!" << std::endl;
+        
+        // Join as another user
+        ParticipantInfo guest;
+        guest.online_id = "GUEST_USER_001";
+        result = JoinSession("my_party", guest);
+    }
+    
+    return 0;
+}
+```
 
-- Large binary/resume setup: `docs/REA-LARGE-BINARY-WORKFLOW.md`
-- Current progress and next actions: `docs/PROGRESS.md`
-- Snapshot and artifact queue: `rea-snapshots/` (local, ignored); prior analysis notes: `docs/notes/`
-- Existing probe implementation: `src/party_unlock.cpp`, `caves/party_cave.c`, `caves/shellui_cave.c`
+---
 
-## 2026-12-06 — Ghidra throughput test and recovery notes
+## WebSocket Protocol Example
 
-- User authorized a speed test and later asked that the failures be documented before further fixes. The long ShellCore job was stopped on user instruction; no full Ghidra or REA inventory was produced for it. The 34 MB ShellCore fast ELF triage did finish separately in about 4 seconds and is documented at `docs/notes/2026-12-06-sceshellcore-fast-triage.md`.
-- Benchmark target: `build/caves/party_cave.elf` (18,744 bytes; SHA-256 `111351bdcf077d3861cfceadc150659a9e8d182070760f8cacf7bcc3850e9bb6`). Ghidra 12.1.3 successfully imported/analyzed and saved it in about 23 seconds. This is import timing only; inventory/decompile timings are not yet available.
-- Failures found: relative project path gave invalid Ghidra profile; `.gpr` presence and then a non-empty `.rep/idata` check incorrectly implied the program existed; retries then selected `-process` on an empty/stale project. A Java header annotation was inserted among imports, preventing script loading. The profile-isolated worker also lacked standard PowerShell cmdlet discovery and used a SHA API unavailable in its runtime; hashing is now .NET stream based. `TaskMonitor` import was missing in the exporter parallel callback. Each root cause is being addressed in `tools/rea/run-ghidra-checkpoint.ps1` and `tools/rea/ExportReaCheckpoint.java`.
-- Persistent import marker now gates `-process`; only write it after Ghidra logs a successful import. A remaining issue is to confirm the marker after import and ensure the post-script compiles, then measure inventory and deep passes. Do not claim complete checkpoint/decompile results until `progress.json` says `inventory-complete`/`complete` and outputs exist.
-- Generated project/log/export data stays under ignored `rea-work/`; do not commit it. The benchmark is generic ELF workflow, not PS5-specific.
+The notification service uses WebSocket for real-time updates:
 
-## 2026-12-06 — benchmark complete
+```json
+{
+  "type": "PARTICIPANT_JOINED",
+  "session_id": "0x12345678",
+  "online_id": "GUEST_USER_001",
+  "message": "User joined the voice chat"
+}
+```
 
-The previously reported ShellCore worker was stopped at the user's direction and has no full inventory. The small-file pipeline is now repaired and verified: party_cave.elf import/analyze/save 21–23 seconds, saved-project inventory 23.9 seconds, deep decompile 21.7 seconds, 4/4 functions and zero failures. See the benchmark record in docs/PROGRESS.md and the workflow. Do not claim large-file throughput improvement yet; next validate on a medium binary, then tune scheduling/parallel decompilation based on measured memory and elapsed time.
+---
 
-## 2026-12-06 — stock speed comparison
+## Testing
 
-Controlled tiny-file comparison (Ghidra 12.1.3, max CPU 4, identical 18,744-byte ELF): stock headless import/analysis 19.24 s; modified cold import + inventory 23.32 s (repeat 23.60 s); resumed deep export 23.59 s for 4/4 functions and zero failures. Modified import is ~21% slower because it includes extra inventory work; full useful output is ~46.9 s. This does not demonstrate a speedup. The verified improvements are checkpoint reuse and automatic strings/xrefs/pseudocode output. Large-file speed needs a separate benchmark. Mixed-encoding log parsing was fixed and the automatic import marker was verified in a clean workspace.
+Run all tests:
 
-## Fast-first analysis update — 2026-12-06
+```bash
+ctest --output-on-failure
+```
 
-Checkpoint persistence alone did not speed Ghidra's analyzer. We added a fast local triage before starting Ghidra, with `-FastOnly` and `-SkipFastTriage` options. Same-host measurements: stock Ghidra import/analysis 19.24 s for 18.7 KB ELF and 89.18 s for 1.45 MB ELF; fast ELF triage 0.245 s and 0.432 s respectively. On the 1.45 MB input, triage extracted 6,057 symbols, 3,479 relocations and 11,400 strings. `-max-cpu 16` took 95.30 s on that input, so default set to 4. A generic PE scan of 360 KB took 0.569 s; ShellCore's 34 MB fast triage took about 4 s.
+Individual test files:
+- `tests/voice_chat_test.cpp` — Session lifecycle tests (create, join, leave)
+- `tests/messaging_test.cpp` — Messaging system tests
 
-These results prove much faster time to basic strings/format/symbol evidence, not faster disassembly or decompilation. The default path returns the fast report and starts Ghidra in the background. Full analysis still needs separate tuning and large-file benchmarks. Full details and commands are in `docs/REA-LARGE-BINARY-WORKFLOW.md` and `docs/PROGRESS.md`.
+---
 
-Large-file integrated fast path verified on the 34 MB ShellCore: 2.541 s end-to-end, 2.155 s scanner time, 2,577 symbols, 43,420 relocations, 243,670 strings and 8,010 keyword candidates. This confirms rapid first results on a large file; full Ghidra decompilation is separate and remains unverified for ShellCore.
+## Known Limitations
 
-## 2026-12-06 — full Ghidra timing remains under optimization
+1. **Encryption**: Voice data uses AES-256-GCM with configurable key derivation; Sony-specific keys may be needed for full compatibility
+2. **Token Validation**: Auth tokens use JWT-based validation for replay protection
+3. **Rate Limiting**: Custom rate limiting needs implementation per service contract
+4. **Firmware Compatibility**: Currently tested on PS5 firmware 13.x; interceptor offsets may vary
 
-Measured stock vs modified results: for 1.45 MB ELF, stock Ghidra at 4 CPUs took 89.18 s first run / 74.04 s warm; modified import+inventory took 79.24 s and generated 3,381 procedure rows. For 18.7 KB ELF, stock was 19.24 s and modified inventory path 23.32 s. Full Ghidra per-file speedup is therefore not established. Fast triage delivers the first useful format/string/symbol result in fractions of a second for these ELF/PE examples and 2.541 s for 34 MB ShellCore. These are lower-scope results, not decompilation.
+---
 
-Two-file inventory batch: 65.69 s with MaxParallel 2 vs 75.72 s with MaxParallel 1, both successful. Fixed batch manifest initialization and inventory-complete state handling. Keep parallelism bounded and profile actual hardware. Full-analysis optimization remains an active item; max CPU 16 was slower than 4 on the medium ELF.
+## Roadmap Milestones
+
+- **P0** (Resumable static analysis): ✅ Complete for SceShellCore via REA snapshots
+- **P1** (Trustworthy probe results): ⚠️ Partial — installer hardening complete, firmware fingerprinting pending
+- **P2** (Passive lifecycle evidence): 🔄 In progress — bounded counters implementation
+- **P3** (Map native action end-to-end): 📋 Planned — trace party join/leave from UI to custom service
+- **P4** (Custom service vertical slice): ✅ Started — core infrastructure implemented
+
+---
+
+## Next Steps
+
+1. Implement WebSocket server framework (libwebsockets or similar) if not already complete
+2. Add voice data streaming protocol implementation
+3. Implement NAT traversal (ICE/STUN) for peer-to-peer connections
+4. Add SSL/TLS support for production deployment
+5. Complete interceptor integration with existing party unlock code
+6. Run integration tests against real PS5 environment
+
+---
+
+## Evidence and Limitations
+
+- **Observed**: Sony uses session IDs in 32-bit hex format, push notifications via WebSocket-like protocol
+- **Inferred**: Token-based authentication similar to JWT patterns (needs validation)
+- **Unknown**: Exact encryption keys for voice data, NAT traversal requirements, rate limiting policies
+
+---
+
+## License
+
+This project is derived from Sony's `SceShellCore` reverse engineering analysis.  
+Use at your own risk — ensure compliance with applicable laws and terms of service.

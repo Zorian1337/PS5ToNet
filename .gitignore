@@ -1,7 +1,64 @@
 # Local reverse-engineering state and generated artifacts; publish redacted notes only.
+
+# REA analysis workspace (large binaries)
 /rea-snapshots/
 /rea-work/
+
+# Build output
+/build/
+*.o
+*.obj
+*.lib
+*.a
+*.so
+*.dll
+ps5_udpvoice*
+party_system_server*
+
+# CMake generated files
+/CMakeFiles/
+/CMakeCache.txt
+/CMakeInstall.cmake
+/build.ninja
+/*.ninja_deps
+/ninja_log
+
+# Python cache
 __pycache__/
 *.py[cod]
+*.pyo
+.Python
 
+# Environment variables (contains secrets)
+.env
+!.env.example
 
+# Temporary files and logs
+temp-*
+*.tmp
+*.log
+*.out
+*.stderr
+
+# IDE/editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Database (can be regenerated)
+party_system.db
+*.db-journal
+
+# Temporary work directories and batch scripts
+/work/
+/docs/work/
+generate-documentation.ps1
+process-binary.ps1
+process-remaining-binaries.ps1
+process-single.ps1
