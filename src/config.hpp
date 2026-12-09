@@ -16,4 +16,10 @@ struct AppConfig {
 
 AppConfig load_config(const char* path);
 
+// Loads the first config file that exists, in priority order:
+//   /data/ps5tonet/server.conf   (Phase 1 plug-in server endpoint)
+//   /data/ps5_udpvoice.ini       (legacy single-file config)
+// Falls back to built-in defaults when neither file is present.
+AppConfig load_default_config();
+
 } // namespace uv

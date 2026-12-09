@@ -14,6 +14,8 @@ Agents read `AGENTS.md`, this roadmap and `docs/REA-LARGE-BINARY-WORKFLOW.md` be
 - `src/party_unlock.cpp` locates Party Daemon/Shell UI, injects caves and installs firmware-offset detours. It currently supports nominal 13.20/13.60 offsets and falls back to 13.20 for other versions; this must fail closed before trusting any runtime results.
 - Party and Shell UI cave sources expose current join and availability/token hook paths. `PartyUnlock` polls a join flag and aggregate counters.
 - `src/udp_client.*` and `src/udpvoice_proto.*` implement a custom UDP voice protocol; `src/ps5_audio.*` provides capture/playback.
+- Server endpoint is runtime-configurable: `uv::load_default_config()` reads `/data/ps5tonet/server.conf`, then `/data/ps5_udpvoice.ini`, else built-in defaults (host/port/nickname; no rebuild to switch servers).
+- Windows builds use `cmake/prospero-win-toolchain.cmake` (direct clang + `ld.lld`) because the SDK's `win\prospero-clang.cmd` wrapper misresolves `--sysroot` under space-containing LLVM paths; `build-win/` is the local build tree.
 - Current code is a prototype. Build success, supported firmware, hook integrity, controlled-console telemetry and native UI/server compatibility are not established by this roadmap.
 
 ## Research and tool workflow
@@ -42,6 +44,24 @@ Done when inventory and function output are complete or failures are enumerated,
 Before runtime use, harden installer firmware allowlisting, module identity, expected-byte/prologue checks, every memory-operation result, and per-hook installation status. Unknown firmware and mismatched code must fail closed. Build and review on a controlled setup before interpreting counters.
 
 Done when an unsupported or mismatched target installs no hooks and controlled logs distinguish each install/read failure from success.
+
+Status (2026-12-08, branch `ow/handoff3-offset-probe`): code side complete and building; console validation outstanding.
+
+Status (2026-12-09, handoff 3): probe ran on the 13.60 console. 17 of 19 targets clean; one blocker.
+
+- `ps5_udpvoice_probe` (`-DPS5TONET_PROBE_ONLY=1`) resolves the module bases and reads each candidate offset's bytes without writing. Every mprotect/write/cave path is compiled out and the caves are not embedded.
+- Console result (fw `0x1360`): all 3 module bases resolved, 0 `UNRESOLVED`; 9 prologue-verified hooks all `PASS`, 0 mismatches; report at `/data/ps5tonet/probe_1360.log`. See `docs/notes/2026-12-09-handoff-3-offset-probe.md`.
+- `pd_on_csus_resp = 0x216a80` is confirmed as a canonical function entry at the expected address. Still not proven to be the *correct* function (no reference prologue exists).
+- **Blocker:** `pd_discord_join` (`0x9290` -> `0x27515290`) is mid-function, so `verify_canonical_entry` refuses it and the party join trigger does not fire on 13.60. Needs the real enclosing entry or a documented mid-function hook.
+- Probe classification now distinguishes `Hook` / `Call` / `Data`, so call-only thunks (`mono_domain_get`) no longer produce a false `PROBLEMS` verdict.
+- Not done: no detour has been installed on hardware; console validation of the patching build remains outstanding.
+
+- Firmware selection is exact-match only (`0x1320`, `0x1360`); any other version returns no offsets and `init()` installs no hooks.
+- Every hook target carries an expected prologue byte prefix, checked with `mdbg_copyout` before any write. All prologues are verified first; if any mismatch, nothing is patched.
+- `kernel_mprotect`, `mdbg_copyin` and trampoline-pointer writes now have their return values checked and abort installation on failure.
+- The two trampolines were rebuilt from verified prologues instead of copying bytes: both prologues contain RIP-relative operands (`mov r14,[rip+…]` in `pd_get_user_ctx`, `cmp byte [rip+…],0` in `sh_get_availability_info`), so the absolute canary/flag addresses are loaded with `movabs`.
+- `pd_discord_join` (`0x9290`) has no reference prologue; it is installed only after a canonical-function-entry check and is logged as UNVERIFIED. See `docs/decisions/0001-hook-installation-fail-closed.md`.
+- 13.60 offsets are sourced from the ps5-discord-ng reference profiles, not from a this-project dump; the earlier `0x216a80` value was never verified here.
 
 ### P2 — Passive Party Daemon and Shell UI lifecycle evidence
 

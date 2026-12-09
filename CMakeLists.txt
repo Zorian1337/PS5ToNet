@@ -89,3 +89,54 @@ target_link_options(ps5_udpvoice PRIVATE
     -Wl,--wrap=kernel_get_ucred_caps
     -Wl,--wrap=kernel_set_ucred_caps
 )
+
+# ---------------------------------------------------------------------------
+# Read-only offset probe (handoff 3).
+#
+# Same firmware tables as the real payload, compiled with
+# -DPS5TONET_PROBE_ONLY=1 so every mprotect/write/cave path is compiled out.
+# It resolves module bases, dumps the candidate bytes, prints a PASS/MISMATCH
+# table, and exits. It does not embed the cave images, so it needs no gen_caves
+# dependency and cannot link a cave-write call site.
+# ---------------------------------------------------------------------------
+add_executable(ps5_udpvoice_probe
+    src/probe_main.cpp
+    src/log.cpp
+    src/party_unlock.cpp
+    src/kmem_lock.c
+)
+
+set_target_properties(ps5_udpvoice_probe PROPERTIES SUFFIX ".elf")
+
+target_include_directories(ps5_udpvoice_probe PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+)
+
+target_compile_definitions(ps5_udpvoice_probe PRIVATE UV_PS5=1 PS5TONET_PROBE_ONLY=1)
+
+target_compile_options(ps5_udpvoice_probe PRIVATE
+    $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wno-unused-parameter>
+    $<$<COMPILE_LANGUAGE:C>:-Wall -Wextra -Wno-unused-parameter>
+)
+
+target_link_libraries(ps5_udpvoice_probe PRIVATE
+    kernel
+    pthread
+)
+
+target_link_options(ps5_udpvoice_probe PRIVATE
+    -Wl,--wrap=mdbg_copyout
+    -Wl,--wrap=mdbg_copyin
+    -Wl,--wrap=kernel_proc_copyin
+    -Wl,--wrap=kernel_get_vmem_protection
+    -Wl,--wrap=kernel_set_vmem_protection
+    -Wl,--wrap=kernel_mprotect
+    -Wl,--wrap=kernel_dynlib_handle
+    -Wl,--wrap=kernel_dynlib_resolve
+    -Wl,--wrap=kernel_dynlib_mapbase_addr
+    -Wl,--wrap=kernel_get_fw_version
+    -Wl,--wrap=kernel_get_ucred_authid
+    -Wl,--wrap=kernel_set_ucred_authid
+    -Wl,--wrap=kernel_get_ucred_caps
+    -Wl,--wrap=kernel_set_ucred_caps
+)

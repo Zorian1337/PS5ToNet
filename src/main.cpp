@@ -11,7 +11,7 @@
 int main() {
     kmem_lock_enable();
     uv::log_init("/data/ps5_udpvoice.log");
-    uv::AppConfig cfg = uv::load_config("/data/ps5_udpvoice.ini");
+    uv::AppConfig cfg = uv::load_default_config();
     uv::log_printf("ps5_udpvoice starting (target %s:%u)\n",
                    cfg.server_host.c_str(), cfg.server_port);
 
