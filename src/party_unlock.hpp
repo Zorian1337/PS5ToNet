@@ -32,6 +32,15 @@ struct PartyOffsets {
     uint64_t mono_gc_wbarrier;
 };
 
+// Read-only firmware offset probe (PS5TONET_PROBE_ONLY builds only).
+//
+// Resolves each module base and dumps every candidate offset's bytes without
+// calling kernel_mprotect, writing detours, or injecting caves. Returns true
+// only when every candidate resolved and every expected prologue matched.
+#ifdef PS5TONET_PROBE_ONLY
+bool run_offset_probe();
+#endif
+
 class PartyUnlock {
 public:
     PartyUnlock() = default;

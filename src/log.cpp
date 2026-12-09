@@ -1,7 +1,9 @@
 #include "log.hpp"
 
+#include <cerrno>
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
 #include <ctime>
 #include <mutex>
 #include <sys/stat.h>
@@ -14,21 +16,32 @@ namespace uv {
 namespace {
 std::mutex g_log_mtx;
 FILE* g_log_fp = nullptr;
+char g_log_err[192] = {};
 } // namespace
 
-void log_init(const char* path) {
+bool log_init(const char* path, bool truncate) {
     std::lock_guard<std::mutex> lock(g_log_mtx);
+    g_log_err[0] = '\0';
     if (g_log_fp) {
         std::fclose(g_log_fp);
         g_log_fp = nullptr;
     }
     if (path) {
         ::mkdir("/data/udpvoice", 0755);
-        g_log_fp = std::fopen(path, "ab");
+        g_log_fp = std::fopen(path, truncate ? "wb" : "ab");
         if (g_log_fp) {
             std::setvbuf(g_log_fp, nullptr, _IOLBF, 0);
+        } else {
+            const int err = errno;
+            std::snprintf(g_log_err, sizeof(g_log_err), "%s: %s (errno=%d)",
+                          path, std::strerror(err), err);
         }
     }
+    return g_log_fp != nullptr;
+}
+
+const char* log_open_error() {
+    return g_log_err;
 }
 
 void log_close() {

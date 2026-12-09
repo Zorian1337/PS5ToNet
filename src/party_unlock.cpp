@@ -1,8 +1,14 @@
 #include "party_unlock.hpp"
 #include "log.hpp"
+
+// The probe build resolves offsets and reads prologues only; it never injects a
+// cave, so the embedded cave images are compiled out entirely.
+#ifndef PS5TONET_PROBE_ONLY
 #include "caves_embed.hpp"
+#endif
 
 #include <array>
+#include <cstdio>
 #include <cstring>
 #include <optional>
 #include <span>
@@ -217,6 +223,11 @@ uint64_t find_module_base(int32_t pid, const char* mod_name) {
     return 0;
 }
 
+// The remaining helpers write to, or change the protection of, another
+// process. PS5TONET_PROBE_ONLY excludes them from the translation unit so a
+// probe binary cannot mutate a target even by mistake.
+#ifndef PS5TONET_PROBE_ONLY
+
 // Change the protection of every page touched by [addr, addr+len). Returns
 // false (after logging the raw kernel status) so the caller can abort instead
 // of writing to a page whose protection was never actually changed.
@@ -250,6 +261,8 @@ bool write_u64(int32_t pid, uint64_t addr, uint64_t value, const char* what) {
     return true;
 }
 
+// Prologue verification is a write-path guard; the probe compares bytes itself
+// so this stays out of probe builds and produces no unused-function warning.
 // Reads the bytes currently at target and compares them with the expected
 // prologue. Never writes. A missing expectation is treated as a failure: a
 // patch without evidence is exactly what this check exists to prevent.
@@ -283,6 +296,12 @@ bool verify_prologue(int32_t pid, uint64_t target_addr, const uint8_t* expect,
                static_cast<unsigned long long>(target_addr), expect_len);
     return true;
 }
+
+#endif // PS5TONET_PROBE_ONLY
+
+// Everything from the entry guard below through cave injection writes or
+// reprotects target memory, so probe builds compile all of it out.
+#ifndef PS5TONET_PROBE_ONLY
 
 // Weak guard for the one target with no reference prologue bytes
 // (pd_discord_join). Accepts only a canonical x86-64 function entry, so a
@@ -492,6 +511,8 @@ uint64_t inject_cave(int32_t pid, uint64_t fallback_base, std::span<const uint8_
     return addr;
 }
 
+#endif // PS5TONET_PROBE_ONLY
+
 void probe_shellcore() {
     int32_t sc_pid = find_pid_by_name("SceShellCore");
     if (sc_pid < 0) {
@@ -517,7 +538,12 @@ void probe_shellcore() {
 } // namespace
 
 bool PartyUnlock::init() {
-#ifdef __PROSPERO__
+#ifdef PS5TONET_PROBE_ONLY
+    // Defensive: the probe entry point never calls init(), but a probe build
+    // still must not be able to install anything.
+    log_printf("party_unlock: probe-only build; installing no hooks\n");
+    return true;
+#elif defined(__PROSPERO__)
     uint32_t fw = kernel_get_fw_version() >> 16;
     auto offsets = select_offsets(fw);
     auto prologues = select_prologues(fw);
@@ -835,5 +861,208 @@ void PartyUnlock::log_counters_if_changed() {
     }
 #endif
 }
+
+#ifdef PS5TONET_PROBE_ONLY
+
+namespace {
+
+// How the payload uses the address, which decides what "correct" means here.
+// Hook: a detour is written at the entry, so the bytes must match the reference
+//       prologue, or at minimum be a canonical function entry.
+// Call: the address is handed to a cave and only ever called, so any valid code
+//       address works. Canonical shape is reported but never enforced.
+// Data: a pointer or flag is dereferenced, so the bytes themselves are the value.
+enum class ProbeKind { Hook, Call, Data };
+
+struct ProbeTarget {
+    const char* name;
+    int32_t pid;
+    uint64_t base;      // 0 when the module base could not be resolved
+    uint64_t offset;
+    const HookPrologue* expect;   // nullptr: site has no reference prologue
+    ProbeKind kind;
+};
+
+bool canonical_entry(const uint8_t* cur) {
+    const bool push_rbp = cur[0] == 0x55 && cur[1] == 0x48 &&
+                          ((cur[2] == 0x89 && cur[3] == 0xe5) ||
+                           (cur[2] == 0x8b && cur[3] == 0xec));
+    const bool sub_rsp_first = cur[0] == 0x48 && cur[1] == 0x83 && cur[2] == 0xec;
+    const bool mov_store_first = cur[0] == 0x48 && cur[1] == 0x89 &&
+                                 (cur[2] == 0x5c || cur[2] == 0x54);
+    return push_rbp || sub_rsp_first || mov_store_first;
+}
+
+} // namespace
+
+#ifdef __PROSPERO__
+bool run_offset_probe() {
+    const uint32_t raw_fw = kernel_get_fw_version();
+    const uint32_t fw = raw_fw >> 16;
+    log_printf("probe: firmware raw=0x%08x -> 0x%04x\n",
+               raw_fw, fw);
+
+    auto offsets = select_offsets(fw);
+    auto prologues = select_prologues(fw);
+    if (!offsets || !prologues) {
+        log_printf("probe: UNRESOLVED unsupported firmware 0x%04x; "
+                   "no exact offset table (13.20/13.60 only)\n", fw);
+        return false;
+    }
+    const PartyOffsets& off = *offsets;
+    const PartyPrologues& pro = *prologues;
+
+    const int32_t pd_pid = find_pid_by_name("ScePartyDaemon");
+    const int32_t sh_pid = find_pid_by_name("SceShellUI");
+    const uint64_t pd_base = pd_pid >= 0 ? find_module_base(pd_pid, "eboot.bin") : 0;
+    const uint64_t da_base = sh_pid >= 0
+        ? find_module_base(sh_pid, "Sce.Vsh.DiscordAccessor.dll.sprx") : 0;
+    const uint64_t mono_base = sh_pid >= 0
+        ? find_module_base(sh_pid, "libmonosgen-2.0.sprx") : 0;
+
+    log_printf("probe: ScePartyDaemon pid=%d eboot.bin base=0x%llx\n",
+               pd_pid, static_cast<unsigned long long>(pd_base));
+    log_printf("probe: SceShellUI pid=%d DiscordAccessor base=0x%llx %s\n",
+               sh_pid, static_cast<unsigned long long>(da_base),
+               sh_pid >= 0 ? "" : "(not found)");
+    log_printf("probe: SceShellUI pid=%d libmonosgen-2.0 base=0x%llx\n",
+               sh_pid, static_cast<unsigned long long>(mono_base));
+    probe_shellcore();
+
+    const ProbeTarget targets[] = {
+        {"pd_join_request_start", pd_pid, pd_base, off.pd_join_request_start,
+         &pro.join_start, ProbeKind::Hook},
+        {"pd_on_csus_resp", pd_pid, pd_base, off.pd_on_csus_resp, nullptr,
+         ProbeKind::Call},
+        {"pd_get_user_ctx", pd_pid, pd_base, off.pd_get_user_ctx,
+         &pro.get_user_ctx, ProbeKind::Hook},
+        {"pd_token_job_run", pd_pid, pd_base, off.pd_token_job_run,
+         &pro.token_job, ProbeKind::Hook},
+        {"pd_discord_join", pd_pid, pd_base, off.pd_discord_join, nullptr,
+         ProbeKind::Hook},
+        {"pd_canary_ptr", pd_pid, pd_base, off.pd_canary_ptr, nullptr,
+         ProbeKind::Data},
+        {"pd_str_assign_heap", pd_pid, pd_base, off.pd_str_assign_heap,
+         nullptr, ProbeKind::Call},
+        {"pd_get_cur_sec", pd_pid, pd_base, off.pd_get_cur_sec, nullptr,
+         ProbeKind::Call},
+        {"sh_on_np_state_changed", sh_pid, da_base, off.sh_on_np_state_changed,
+         nullptr, ProbeKind::Call},
+        {"sh_is_signin", sh_pid, da_base, off.sh_is_signin,
+         &pro.is_signin, ProbeKind::Hook},
+        {"sh_check_availability", sh_pid, da_base, off.sh_check_availability,
+         &pro.check_availability, ProbeKind::Hook},
+        {"sh_get_availability_info", sh_pid, da_base,
+         off.sh_get_availability_info, &pro.get_availability_info, ProbeKind::Hook},
+        {"sh_get_account_link_status", sh_pid, da_base,
+         off.sh_get_account_link_status, &pro.account_link_status, ProbeKind::Hook},
+        {"sh_get_csus_status", sh_pid, da_base, off.sh_get_csus_status,
+         &pro.csus_status, ProbeKind::Hook},
+        {"sh_get_discord_access_token", sh_pid, da_base,
+         off.sh_get_discord_access_token, &pro.discord_access_token, ProbeKind::Hook},
+        {"da_avail_flag", sh_pid, da_base, off.da_avail_flag, nullptr,
+         ProbeKind::Data},
+        {"mono_domain_get", sh_pid, mono_base, off.mono_domain_get, nullptr,
+         ProbeKind::Call},
+        {"mono_string_new", sh_pid, mono_base, off.mono_string_new, nullptr,
+         ProbeKind::Call},
+        {"mono_gc_wbarrier", sh_pid, mono_base, off.mono_gc_wbarrier, nullptr,
+         ProbeKind::Call},
+    };
+
+    unsigned pass = 0, mismatch = 0, unresolved = 0;
+    unsigned canon = 0, not_canon = 0, data_ok = 0, call_noncanon = 0;
+
+    log_printf("probe: ---- candidate offset / prologue dump ----\n");
+    for (const auto& t : targets) {
+        if (t.base == 0 || t.pid < 0) {
+            log_printf("probe: %-28s UNRESOLVED (module base not found)\n", t.name);
+            ++unresolved;
+            continue;
+        }
+        const uint64_t addr = t.base + t.offset;
+        uint8_t cur[32]{};
+        const size_t want = t.expect ? t.expect->len : 16;
+        if (want > sizeof(cur)) {
+            log_printf("probe: %-28s UNRESOLVED (prologue longer than 32)\n", t.name);
+            ++unresolved;
+            continue;
+        }
+        if (mdbg_copyout(t.pid, static_cast<intptr_t>(addr), cur, want) != 0) {
+            log_printf("probe: %-28s UNRESOLVED (read failed @0x%llx)\n", t.name,
+                       static_cast<unsigned long long>(addr));
+            ++unresolved;
+            continue;
+        }
+
+        // Dump only the bytes actually read. Printing a fixed 16 showed the
+        // zeroed tail of `cur` on short prologues and looked like real data.
+        char hex[3 * 32 + 1];
+        for (size_t i = 0; i < want; ++i) {
+            std::snprintf(&hex[i * 3], 4, "%02x ", cur[i]);
+        }
+        hex[want * 3] = '\0';
+
+        if (t.kind == ProbeKind::Data) {
+            log_printf("probe: %-28s @0x%llx DATA %s\n", t.name,
+                       static_cast<unsigned long long>(addr), hex);
+            ++data_ok;
+            continue;
+        }
+        if (t.expect) {
+            const bool ok = std::memcmp(cur, t.expect->bytes, t.expect->len) == 0;
+            log_printf("probe: %-28s @0x%llx %s %s\n", t.name,
+                       static_cast<unsigned long long>(addr),
+                       ok ? "PASS    " : "MISMATCH", hex);
+            if (ok) {
+                ++pass;
+            } else {
+                ++mismatch;
+                log_printf("probe:   expected:");
+                for (size_t i = 0; i < t.expect->len; ++i) {
+                    log_printf(" %02x", t.expect->bytes[i]);
+                }
+                log_printf("\n");
+            }
+            continue;
+        }
+        // No reference prologue. A hook must still land on a function entry;
+        // a call-only address may legitimately be a thunk, so it is reported
+        // and counted but never fails the verdict.
+        const bool can = canonical_entry(cur);
+        log_printf("probe: %-28s @0x%llx %s %s\n", t.name,
+                   static_cast<unsigned long long>(addr),
+                   can ? "CANON   " : "NOT-CANON", hex);
+        if (can) {
+            ++canon;
+        } else if (t.kind == ProbeKind::Hook) {
+            ++not_canon;
+        } else {
+            ++call_noncanon;
+            log_printf("probe:   note: call-only site, not a function entry "
+                       "(not a failure)\n");
+        }
+    }
+
+    log_printf("probe: ---- summary ----\n");
+    log_printf("probe: targets=%zu pass=%u mismatch=%u unresolved=%u "
+               "canonical=%u hook-not-canonical=%u call-thunk=%u data=%u\n",
+               sizeof(targets) / sizeof(targets[0]), pass, mismatch, unresolved,
+               canon, not_canon, call_noncanon, data_ok);
+    // A hook that lands on a non-entry, a prologue mismatch, or an unresolved
+    // base are real failures. Call-only thunks and data sites are not.
+    const bool ok = mismatch == 0 && unresolved == 0 && not_canon == 0;
+    log_printf("probe: %s\n", ok ? "VERDICT: PASS (read-only, nothing written)"
+                                 : "VERDICT: PROBLEMS (see lines above)");
+    return ok;
+}
+#else
+bool run_offset_probe() {
+    log_printf("probe: non-PS5 host build, stubbed\n");
+    return false;
+}
+#endif
+
+#endif // PS5TONET_PROBE_ONLY
 
 } // namespace uv
